@@ -1,0 +1,98 @@
+[
+  {
+    "code": "HK",
+    "name": "The Hearth Keeper",
+    "line": "Your kitchen is the lamp left on in the window.",
+    "who": "Classic, generous food that tastes like home; feeding people is how you say love.",
+    "dash": "you'll always make extra, just in case",
+    "col": "#B5562F"
+  },
+  {
+    "code": "WA",
+    "name": "The Weeknight Alchemist",
+    "line": "You turn 6pm chaos into dinner, and nobody sees the trick.",
+    "who": "Fast, clever, few ingredients, one pan; flavour without the faff.",
+    "dash": "you can't resist a shortcut that works",
+    "col": "#E8B83A"
+  },
+  {
+    "code": "GW",
+    "name": "The Gadget Whisperer",
+    "line": "Your sous-chef plugs into the wall.",
+    "who": "Air fryer, slow cooker, pressure cooker: set it, forget it, eat well.",
+    "dash": "there's a gadget for that, and you own it",
+    "col": "#6C7A89"
+  },
+  {
+    "code": "BG",
+    "name": "The Balanced Glow",
+    "line": "You count colours, not regrets.",
+    "who": "Food with a goal: lighter, leaner, more protein, and still a pleasure.",
+    "dash": "you can't help checking the macros",
+    "col": "#A8C3A0"
+  },
+  {
+    "code": "GP",
+    "name": "The Garden Poet",
+    "line": "You read a vegetable like a love letter.",
+    "who": "Plants first, seasons always; the market decides what's for dinner.",
+    "dash": "you'd swap the meat for mushrooms without blinking",
+    "col": "#4F7A3A"
+  },
+  {
+    "code": "SF",
+    "name": "The Sun-Drenched Feaster",
+    "line": "Your table always looks like the last day of the holidays.",
+    "who": "Lemons, herbs, yoghurt and big platters from the Mediterranean and Middle East.",
+    "dash": "everything gets a squeeze of lemon",
+    "col": "#2F7FA8"
+  },
+  {
+    "code": "SV",
+    "name": "The Spice Voyager",
+    "line": "Your passport lives in the spice drawer.",
+    "who": "Bold heat and heritage cooking from South and East Asia and beyond.",
+    "dash": "you'll add chilli to that, thanks",
+    "col": "#9E2B25"
+  },
+  {
+    "code": "SS",
+    "name": "The Sugar Sorcerer",
+    "line": "Dessert is a perfectly reasonable answer.",
+    "who": "Playful, generous baking: cookies, traybakes, cakes that go viral.",
+    "dash": "there's always room for pudding",
+    "col": "#F4B6C2"
+  },
+  {
+    "code": "SR",
+    "name": "The Slow-Rise Devotee",
+    "line": "You'll wait three days for a loaf and call it relaxing.",
+    "who": "Patient craft: bread, pastry, low-and-slow smoke, done properly.",
+    "dash": "you'd rather do it properly than quickly",
+    "col": "#C9A66B"
+  },
+  {
+    "code": "KS",
+    "name": "The Kitchen Scientist",
+    "line": "You don't follow recipes; you interrogate them.",
+    "who": "Technique and the why: salt, heat, acid, and getting it right.",
+    "dash": "you need to know why it works",
+    "col": "#2B2D42"
+  },
+  {
+    "code": "GH",
+    "name": "The Golden-Hour Host",
+    "line": "Your best ingredient is eight chairs and a long evening.",
+    "who": "Entertaining done beautifully, make-ahead and effortless-looking.",
+    "dash": "you'd rather cook for a crowd than for one",
+    "col": "#6B3A5B"
+  },
+  {
+    "code": "UR",
+    "name": "The Unbuttoned Rebel",
+    "line": "Rules are for recipe cards; you're here for a good time.",
+    "who": "Loud, cheesy, irreverent comfort with personality and zero guilt.",
+    "dash": "you'll always add more cheese",
+    "col": "#FF5A1F"
+  }
+]

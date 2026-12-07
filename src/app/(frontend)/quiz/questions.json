@@ -1,0 +1,360 @@
+[
+  {
+    "question": "It's 6:47pm on a Tuesday. What's happening in your kitchen?",
+    "answers": [
+      {
+        "text": "Something's on the table in 20 minutes, ideally from one pan",
+        "main": "WA",
+        "support": "GW",
+        "tags": ["Quick", "One pan"]
+      },
+      {
+        "text": "The air fryer beeps / the slow cooker did it all while I was out",
+        "main": "GW",
+        "support": "BG",
+        "tags": ["Air fryer", "Slow cooker", "Pressure cooker"]
+      },
+      {
+        "text": "A pot of something has been bubbling away since lunch",
+        "main": "HK",
+        "support": "SR",
+        "tags": ["Comfort", "Family"]
+      },
+      {
+        "text": "Herbs, lemons and something charred, piled onto a big plate",
+        "main": "SF",
+        "support": "GP",
+        "tags": ["Fresh", "Mediterranean & Middle East"]
+      },
+      {
+        "text": "Whole spices toasting till the kitchen smells incredible",
+        "main": "SV",
+        "support": "KS",
+        "tags": ["Bold", "South Asian"]
+      },
+      {
+        "text": "Honestly? Pudding first",
+        "main": "SS",
+        "support": "UR",
+        "tags": ["Sweet", "Baking"]
+      },
+      {
+        "text": "Chaos. The kids are starving, loud and need feeding five minutes ago",
+        "main": "WA",
+        "support": "HK",
+        "tags": ["Kid-friendly", "Family"]
+      }
+    ]
+  },
+  {
+    "question": "Pick the plate your dinner lands on",
+    "answers": [
+      {
+        "text": "Grandma's floral china",
+        "main": "HK",
+        "support": "SS",
+        "tags": ["Nostalgic", "Comfort"]
+      },
+      {
+        "text": "A big speckled platter",
+        "main": "SF",
+        "support": "GH",
+        "tags": ["Colourful", "Hosting"]
+      },
+      {
+        "text": "A meal-prep bowl",
+        "main": "BG",
+        "support": "WA",
+        "tags": ["Clean", "Health-goal"]
+      },
+      {
+        "text": "Straight from the tray",
+        "main": "UR",
+        "support": "GW",
+        "tags": ["Loud", "Indulgent"]
+      },
+      {
+        "text": "Handmade stoneware",
+        "main": "GP",
+        "support": "SR",
+        "tags": ["Farmhouse", "Plant-forward"]
+      },
+      {
+        "text": "A thali or a rice bowl",
+        "main": "SV",
+        "support": "KS",
+        "tags": ["Bold", "East & SE Asian", "South Asian"]
+      },
+      {
+        "text": "Just a plain white plate",
+        "main": "WA",
+        "support": "KS",
+        "tags": ["Weeknight", "Editorial"]
+      }
+    ]
+  },
+  {
+    "question": "Which ingredient could you not live without?",
+    "answers": [
+      {
+        "text": "Proper salted butter",
+        "main": "SR",
+        "support": "SS",
+        "tags": ["Baking", "Comfort"]
+      },
+      {
+        "text": "Lemons, always lemons",
+        "main": "SF",
+        "support": "GH",
+        "tags": ["Fresh", "Mediterranean & Middle East"]
+      },
+      {
+        "text": "A jar of chilli crisp",
+        "main": "SV",
+        "support": "UR",
+        "tags": ["Bold", "East & SE Asian"]
+      },
+      {
+        "text": "Flaky sea salt, and I know exactly when to add it",
+        "main": "KS",
+        "support": "SR",
+        "tags": ["Editorial", "Project"]
+      },
+      {
+        "text": "Whatever veg is best at the market this week",
+        "main": "GP",
+        "support": "BG",
+        "tags": ["Plant-forward", "Fresh"]
+      },
+      {
+        "text": "A well-stocked freezer",
+        "main": "WA",
+        "support": "GW",
+        "tags": ["Quick", "Family"]
+      }
+    ]
+  },
+  {
+    "question": "Your ideal Saturday night",
+    "answers": [
+      {
+        "text": "A long table, candles, eight friends, everything served family-style",
+        "main": "GH",
+        "support": "SF",
+        "tags": ["Hosting", "Colourful"]
+      },
+      {
+        "text": "Sofa, a film and something cheesy I'd never post",
+        "main": "UR",
+        "support": "HK",
+        "tags": ["Indulgent", "Loud"]
+      },
+      {
+        "text": "Finally nailing a recipe on the third attempt",
+        "main": "SR",
+        "support": "KS",
+        "tags": ["Project", "Editorial"]
+      },
+      {
+        "text": "Prepping tomorrow's big family lunch",
+        "main": "HK",
+        "support": "GH",
+        "tags": ["Family", "Nostalgic"]
+      },
+      {
+        "text": "Trying a restaurant from somewhere I've never been",
+        "main": "SV",
+        "support": "SF",
+        "tags": ["Bold", "Global"]
+      },
+      {
+        "text": "Early night: tomorrow's lunches are already in tubs",
+        "main": "BG",
+        "support": "WA",
+        "tags": ["Health-goal", "Solo"]
+      },
+      {
+        "text": "A table for one: something lovely, cooked just for me",
+        "main": "GP",
+        "support": "KS",
+        "tags": ["Solo", "Editorial"]
+      }
+    ]
+  },
+  {
+    "question": "How do you read a recipe?",
+    "answers": [
+      {
+        "text": "I look at the photo and wing it",
+        "main": "UR",
+        "support": "SF",
+        "tags": ["Loud", "Quick"]
+      },
+      {
+        "text": "Every word. I want to know why it works",
+        "main": "KS",
+        "support": "SR",
+        "tags": ["Project", "Editorial"]
+      },
+      {
+        "text": "I check the time first. Over 30 minutes? Next",
+        "main": "WA",
+        "support": "GW",
+        "tags": ["Quick", "Weeknight"]
+      },
+      {
+        "text": "I check the calories or protein first",
+        "main": "BG",
+        "support": "GW",
+        "tags": ["Health-goal", "Clean"]
+      },
+      {
+        "text": "I've already doubled it for guests",
+        "main": "GH",
+        "support": "HK",
+        "tags": ["Hosting", "Family"]
+      },
+      {
+        "text": "I swap in whatever's in season",
+        "main": "GP",
+        "support": "SF",
+        "tags": ["Plant-forward", "Fresh"]
+      }
+    ]
+  },
+  {
+    "question": "Pick your kitchen soundtrack",
+    "answers": [
+      {
+        "text": "The air fryer's beep",
+        "main": "GW",
+        "support": "WA",
+        "tags": ["Air fryer", "Quick"]
+      },
+      {
+        "text": "My usual playlist or podcast",
+        "main": "SR",
+        "support": "KS",
+        "tags": ["Podcast", "Project"]
+      },
+      {
+        "text": "The stand mixer whirring",
+        "main": "SS",
+        "support": "SR",
+        "tags": ["Mixer & oven", "Sweet"]
+      },
+      {
+        "text": "Mustard seeds popping in hot oil",
+        "main": "SV",
+        "support": "KS",
+        "tags": ["Bold", "South Asian"]
+      },
+      {
+        "text": "Corks popping and laughter from the next room",
+        "main": "GH",
+        "support": "SF",
+        "tags": ["Hosting", "Editorial"]
+      },
+      {
+        "text": "The radio and a kettle, same as Grandma's kitchen",
+        "main": "HK",
+        "support": "GP",
+        "tags": ["Nostalgic", "Comfort"]
+      },
+      {
+        "text": "Nothing. Peace and quiet is the whole point",
+        "main": "GP",
+        "support": "SR",
+        "tags": ["Peace & quiet", "Solo"]
+      }
+    ]
+  },
+  {
+    "question": "Dessert, then?",
+    "answers": [
+      {
+        "text": "Three ingredients, no oven, and it's all over TikTok by Friday",
+        "main": "SS",
+        "support": "UR",
+        "tags": ["Sweet", "Quick", "Loud"]
+      },
+      {
+        "text": "A proper tart with homemade pastry",
+        "main": "SR",
+        "support": "KS",
+        "tags": ["Baking", "Project"]
+      },
+      {
+        "text": "Fruit and yoghurt, maybe a drizzle of honey",
+        "main": "BG",
+        "support": "GP",
+        "tags": ["Fresh", "Health-goal"]
+      },
+      {
+        "text": "Crumble and custard, like I had as a kid",
+        "main": "SS",
+        "support": "HK",
+        "tags": ["Comfort", "Nostalgic"]
+      },
+      {
+        "text": "A giant pavlova in the middle of the table",
+        "main": "SS",
+        "support": "GH",
+        "tags": ["Hosting", "Sweet"]
+      },
+      {
+        "text": "Orange blossom, pistachio and rose",
+        "main": "SF",
+        "support": "SV",
+        "tags": ["Mediterranean & Middle East", "Colourful"]
+      },
+      {
+        "text": "Skip it. I'm more of a savoury person",
+        "main": "UR",
+        "support": "KS",
+        "tags": ["No pudding", "Bold"]
+      }
+    ]
+  },
+  {
+    "question": "Pick a kitchen motto",
+    "answers": [
+      {
+        "text": "Done is delicious",
+        "main": "WA",
+        "support": "GW",
+        "tags": ["Quick", "Weeknight"]
+      },
+      {
+        "text": "Measure twice, season once",
+        "main": "KS",
+        "support": "BG",
+        "tags": ["Editorial", "Clean"]
+      },
+      {
+        "text": "Feed people and they'll stay",
+        "main": "GH",
+        "support": "HK",
+        "tags": ["Family", "Hosting"]
+      },
+      {
+        "text": "Eat the rainbow, mostly the green bits",
+        "main": "GP",
+        "support": "BG",
+        "tags": ["Plant-forward", "Vegan"]
+      },
+      {
+        "text": "Rules are suggestions",
+        "main": "UR",
+        "support": "SV",
+        "tags": ["Loud", "Bold"]
+      },
+      {
+        "text": "Work smarter: that's what the gadgets are for",
+        "main": "GW",
+        "support": "WA",
+        "tags": ["Air fryer", "Slow cooker", "Pressure cooker"]
+      }
+    ]
+  }
+]

@@ -120,6 +120,7 @@ export interface Config {
     profiles: Profile;
     'publisher-invitations': PublisherInvitation;
     publishers: Publisher;
+    'quiz-results': QuizResult;
     'search-results': SearchResult;
     'tag-groups': TagGroup;
     tags: Tag;
@@ -179,6 +180,7 @@ export interface Config {
     profiles: ProfilesSelect<false> | ProfilesSelect<true>;
     'publisher-invitations': PublisherInvitationsSelect<false> | PublisherInvitationsSelect<true>;
     publishers: PublishersSelect<false> | PublishersSelect<true>;
+    'quiz-results': QuizResultsSelect<false> | QuizResultsSelect<true>;
     'search-results': SearchResultsSelect<false> | SearchResultsSelect<true>;
     'tag-groups': TagGroupsSelect<false> | TagGroupsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
@@ -766,6 +768,29 @@ export interface PublisherInvitation {
   invitedBy: string | User;
   role: 'admin' | 'member';
   acceptedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Private gift card draw entries from the cookbook quiz.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-results".
+ */
+export interface QuizResult {
+  id: string;
+  snapshot:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  drawEmail?: string | null;
+  drawCountry?: ('UK' | 'US' | 'AU') | null;
+  drawEnteredAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1495,6 +1520,18 @@ export interface PublishersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "quiz-results_select".
+ */
+export interface QuizResultsSelect<T extends boolean = true> {
+  snapshot?: T;
+  drawEmail?: T;
+  drawCountry?: T;
+  drawEnteredAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "search-results_select".
  */
 export interface SearchResultsSelect<T extends boolean = true> {
@@ -1701,6 +1738,7 @@ export interface TaskCreateCollectionExport {
       | 'profiles'
       | 'publisher-invitations'
       | 'publishers'
+      | 'quiz-results'
       | 'search-results'
       | 'tag-groups'
       | 'tags'

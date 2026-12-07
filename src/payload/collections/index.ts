@@ -14,6 +14,7 @@ import { Pitches } from './pitches'
 import { Profiles } from './profiles'
 import { PublisherInvitations } from './publisher-invitations'
 import { Publishers } from './publishers'
+import { QuizResults } from './quiz-results'
 import { SearchResults } from './search-results'
 import { TagGroups } from './tag-groups'
 import { Tags } from './tags'
@@ -36,6 +37,7 @@ export const collections = [
   Profiles,
   PublisherInvitations,
   Publishers,
+  QuizResults,
   SearchResults,
   TagGroups,
   Tags,
