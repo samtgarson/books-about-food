@@ -7,12 +7,6 @@ import { QuizLogo } from '../../quiz-logo'
 import type { QuizResult } from '../../scoring'
 import { QuizShare } from './share'
 
-const regionName = {
-  UK: 'UK bestsellers from the last 20 years',
-  US: 'US bestsellers from the last 20 years',
-  AU: 'Australian bestsellers and classics'
-}
-
 const short = (name: string) => name.replace(/^The /, '')
 
 function Cover({ book }: { book: QuizResult['shelf'][number] }) {
@@ -59,28 +53,26 @@ export function ResultView({
         </div>
         <div className="herocovers">
           {result.shelf.slice(0, 2).map((book) => (
-            <Cover key={book.title} book={book} />
+            <Cover key={book.slug ?? book.title} book={book} />
           ))}
         </div>
       </section>
       <div className="panels">
-        <section className="panel pad">
-          <h2>If you were a shelf</h2>
-          <p className="who">
-            Picked from a mixed list of {regionName[result.region]} that relate
-            to your answers.
-          </p>
-          <ol className="list">
-            {result.shelf.map((book, i) => {
-              const query = encodeURIComponent(
-                `${book.title.replace(/ \(.*\)$/, '')} ${book.author.split(/,|&|\/| with /)[0].trim()}`
-              )
-              return (
-                <li key={`${book.title}-${i}`}>
-                  <a
-                    href={`https://www.amazon.co.uk/s?k=${query}&i=stripbooks&tag=booksaboutfood-21`}
-                    target="_blank"
-                    rel="sponsored noreferrer"
+        {result.shelf.length > 0 && (
+          <section className="panel pad">
+            <h2>If you were a shelf</h2>
+            {result.shelf[0].slug && (
+              <p className="who">Picked from the Books About Food catalogue.</p>
+            )}
+            <ol className="list">
+              {result.shelf.map((book, i) => (
+                <li key={book.slug ?? `${book.title}-${i}`}>
+                  <Link
+                    href={
+                      book.slug
+                        ? `/cookbooks/${book.slug}`
+                        : `/cookbooks?search=${encodeURIComponent(book.title)}`
+                    }
                   >
                     <span className="rk">{i + 1}</span>
                     <Cover book={book} />
@@ -92,7 +84,7 @@ export function ResultView({
                         </span>
                       </strong>
                       <span>
-                        {book.author}, {book.year}
+                        {[book.author, book.year].filter(Boolean).join(', ')}
                       </span>
                       {book.reasons.length > 0 && (
                         <span>{book.reasons.join(' · ')}</span>
@@ -103,12 +95,12 @@ export function ResultView({
                         </span>
                       )}
                     </span>
-                  </a>
+                  </Link>
                 </li>
-              )
-            })}
-          </ol>
-        </section>
+              ))}
+            </ol>
+          </section>
+        )}
         <section className="panel pad" id="pmix">
           <h2>Archetype mix</h2>
           <p className="who">

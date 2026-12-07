@@ -633,13 +633,6 @@
 .cookbook-quiz .herocovers .thumb {
   position: relative;
 }
-@media (min-width: 760px) {
-  .cookbook-quiz .cta {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 720px;
-    margin-top: 36px;
-  }
-}
 @media (min-width: 900px) and (min-height: 640px) {
   .cookbook-quiz .quiz-question {
     min-height: calc(100svh - 44px);

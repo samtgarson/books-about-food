@@ -4,6 +4,7 @@ import { and, eq, isNull } from '@payloadcms/db-postgres/drizzle'
 import { getPayloadClient } from 'src/core/services/utils/payload'
 import { quiz_results } from 'src/payload/schema'
 import { z } from 'zod'
+import { findQuizBooks } from './catalogue'
 import {
   drawIsOpen,
   getDrawStatus,
@@ -18,9 +19,22 @@ export async function submitQuiz(input: unknown) {
   if (!validated.success) return null
 
   const payload = await getPayloadClient()
+  const { mix, tags } = scoreQuiz(validated.data)
+  const shelf = await findQuizBooks(payload, tags, mix[0].col)
+  const [first, second] = shelf
+  const headline =
+    first && second
+      ? `You're mostly ${first.title}, with a pinch of ${second.title}`
+      : `You're ${mix[0].name.toLowerCase()}`
   const result = await payload.create({
     collection: 'quiz-results',
-    data: { snapshot: scoreQuiz(validated.data) },
+    data: {
+      snapshot: {
+        headline: /[!?.]$/.test(headline) ? headline : headline + '.',
+        mix,
+        shelf
+      }
+    },
     overrideAccess: true
   })
 
