@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { getPayloadClient } from 'src/core/services/utils/payload'
+import { getAvailableQuizRegions } from './catalogue'
 import { QuizQuestions } from './quiz-questions'
 
 export const metadata: Metadata = {
@@ -14,6 +16,10 @@ export const metadata: Metadata = {
   }
 }
 
-export default function QuizPage() {
-  return <QuizQuestions />
+export const dynamic = 'force-dynamic'
+
+export default async function QuizPage() {
+  const payload = await getPayloadClient()
+  const regions = await getAvailableQuizRegions(payload)
+  return <QuizQuestions regions={regions} />
 }

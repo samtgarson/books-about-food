@@ -1,8 +1,9 @@
+import { quizRegions } from 'src/core/quiz-regions'
 import { z } from 'zod'
 import archetypes from './archetypes.json'
 import questions from './questions.json'
 
-export const quizRegion = z.enum(['UK', 'US', 'AU'])
+export const quizRegion = z.enum(quizRegions.map(({ value }) => value))
 
 const personality = z.object({
   code: z.string(),
@@ -15,6 +16,7 @@ const personality = z.object({
 })
 
 export const resultSnapshot = z.object({
+  region: quizRegion.optional(),
   headline: z.string(),
   mix: z.array(personality).min(2),
   shelf: z.array(
@@ -36,9 +38,11 @@ export const resultSnapshot = z.object({
 export type QuizResult = z.infer<typeof resultSnapshot>
 
 export const submission = z
-  .array(z.number().int().nonnegative())
-  .length(questions.length)
-  .refine((picks) =>
+  .object({
+    region: quizRegion.optional(),
+    picks: z.array(z.number().int().nonnegative()).length(questions.length)
+  })
+  .refine(({ picks }) =>
     picks.every((pick, i) => pick < questions[i].answers.length)
   )
 

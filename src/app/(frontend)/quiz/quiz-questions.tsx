@@ -2,12 +2,17 @@
 
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import type { QuizRegion } from 'src/core/quiz-regions'
 import { submitQuiz } from './actions'
 import questions from './questions.json'
 import { QuizLogo } from './quiz-logo'
 
-export function QuizQuestions() {
-  const [started, setStarted] = useState(false)
+export function QuizQuestions({
+  regions
+}: {
+  regions: readonly { label: string; value: QuizRegion }[]
+}) {
+  const [region, setRegion] = useState<QuizRegion | null>()
   const [index, setIndex] = useState(0)
   const [picks, setPicks] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
@@ -18,10 +23,10 @@ export function QuizQuestions() {
   const last = index === questions.length - 1
 
   useEffect(() => {
-    if (!started) return
+    if (region === undefined) return
     title.current?.focus({ preventScroll: true })
     window.scrollTo(0, 0)
-  }, [index, started, busy])
+  }, [index, region, busy])
 
   function answer(pick: number) {
     const answers = [...picks]
@@ -37,7 +42,7 @@ export function QuizQuestions() {
     setBusy(true)
 
     try {
-      const path = await submitQuiz(picks)
+      const path = await submitQuiz({ picks, region: region ?? undefined })
       if (path) {
         window.location.assign(path)
         return
@@ -51,7 +56,7 @@ export function QuizQuestions() {
     setBusy(false)
   }
 
-  if (!started)
+  if (region === undefined)
     return (
       <section className="quiz-home pad">
         <QuizLogo size={96} />
@@ -61,9 +66,21 @@ export function QuizQuestions() {
           personality and match you with cookbooks from our catalogue.
         </p>
         <div className="cta">
-          <button type="button" onClick={() => setStarted(true)}>
-            Take the quiz
-          </button>
+          {regions.length ? (
+            regions.map(({ label, value }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setRegion(value)}
+              >
+                Take the {label} quiz
+              </button>
+            ))
+          ) : (
+            <button type="button" onClick={() => setRegion(null)}>
+              Take the quiz
+            </button>
+          )}
         </div>
       </section>
     )
@@ -129,12 +146,12 @@ export function QuizQuestions() {
             onClick={() => {
               if (index) setIndex(index - 1)
               else {
-                setStarted(false)
+                setRegion(undefined)
                 setPicks([])
               }
             }}
           >
-            Back
+            {index || !regions.length ? 'Back' : 'Change region'}
           </button>
           {!last && picks[index] !== undefined && (
             <button

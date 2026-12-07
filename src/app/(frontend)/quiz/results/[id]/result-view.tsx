@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { type ReactNode, useState } from 'react'
+import { quizRegions } from 'src/core/quiz-regions'
 import { QuizLogo } from '../../quiz-logo'
 import type { QuizResult } from '../../scoring'
 import { QuizShare } from './share'
@@ -29,6 +30,9 @@ export function ResultView({
   draw: ReactNode
 }) {
   const [main, second] = result.mix
+  const regionLabel = quizRegions.find(
+    ({ value }) => value === result.region
+  )?.label
   const [selected, setSelected] = useState(main)
   const total = result.mix.reduce((sum, entry) => sum + entry.points, 0)
   const percent = (points: number) => Math.round((points / total) * 100)
@@ -62,7 +66,11 @@ export function ResultView({
           <section className="panel pad">
             <h2>If you were a shelf</h2>
             {result.shelf[0].slug && (
-              <p className="who">Picked from the Books About Food catalogue.</p>
+              <p className="who">
+                {regionLabel
+                  ? `Picked from the ${regionLabel} list in the Books About Food catalogue.`
+                  : 'Picked from the Books About Food catalogue.'}
+              </p>
             )}
             <ol className="list">
               {result.shelf.map((book, i) => (

@@ -19,8 +19,9 @@ export async function submitQuiz(input: unknown) {
   if (!validated.success) return null
 
   const payload = await getPayloadClient()
-  const { mix, tags } = scoreQuiz(validated.data)
-  const shelf = await findQuizBooks(payload, tags, mix[0].col)
+  const { picks, region } = validated.data
+  const { mix, tags } = scoreQuiz(picks)
+  const shelf = await findQuizBooks(payload, tags, mix[0].col, region)
   const [first, second] = shelf
   const headline =
     first && second
@@ -30,6 +31,7 @@ export async function submitQuiz(input: unknown) {
     collection: 'quiz-results',
     data: {
       snapshot: {
+        ...(region && { region }),
         headline: /[!?.]$/.test(headline) ? headline : headline + '.',
         mix,
         shelf

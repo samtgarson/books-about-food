@@ -379,6 +379,10 @@ export interface Book {
   blurb?: string | null;
   designCommentary?: string | null;
   tags?: (string | Tag)[] | null;
+  /**
+   * Published books appear in each selected regional quiz.
+   */
+  quizRegions?: ('UK' | 'US' | 'AU')[] | null;
   source?: BookSource;
   backgroundColor?: {
     h: number;
@@ -1259,6 +1263,7 @@ export interface BooksSelect<T extends boolean = true> {
   blurb?: T;
   designCommentary?: T;
   tags?: T;
+  quizRegions?: T;
   source?: T;
   backgroundColor?: T;
   palette?:

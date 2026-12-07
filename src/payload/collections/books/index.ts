@@ -1,5 +1,6 @@
 import { eq } from '@payloadcms/db-postgres/drizzle'
-import type { CollectionConfig, Data } from 'payload'
+import type { CollectionConfig, Data, FieldAccess } from 'payload'
+import { quizRegions } from 'src/core/quiz-regions'
 import { jobs, profiles } from 'src/payload/schema'
 import { websites } from '../../../utils/data/websites'
 import { slugField } from '../../fields/slug'
@@ -15,6 +16,9 @@ import {
   syncBookSearchResult
 } from './hooks/sync-search-result'
 import { updateSearchText } from './hooks/update-search-text'
+
+const canSetQuizRegions: FieldAccess = ({ req }) =>
+  req.user?.role?.includes('admin') === true
 
 export const Books: CollectionConfig = {
   slug: 'books',
@@ -150,6 +154,18 @@ export const Books: CollectionConfig = {
       hasMany: true,
       admin: {
         position: 'sidebar'
+      }
+    },
+    {
+      name: 'quizRegions',
+      type: 'select',
+      hasMany: true,
+      index: true,
+      options: [...quizRegions],
+      access: { create: canSetQuizRegions, update: canSetQuizRegions },
+      admin: {
+        position: 'sidebar',
+        description: 'Published books appear in each selected regional quiz.'
       }
     },
     {

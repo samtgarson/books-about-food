@@ -1,4 +1,6 @@
+import type { Where } from 'payload'
 import { Image } from 'src/core/models/image'
+import { quizRegions, type QuizRegion } from 'src/core/quiz-regions'
 import type { Payload } from 'src/core/services/utils/payload'
 import { isHsl, toColorString } from 'src/utils/types'
 import type { QuizResult } from './scoring'
@@ -57,15 +59,36 @@ const normalize = (value: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim()
 
+function quizBookFilter(region?: QuizRegion): Where {
+  return {
+    status: { equals: 'published' },
+    ...(region && { quizRegions: { equals: region } })
+  }
+}
+
+export async function getAvailableQuizRegions(payload: Payload) {
+  const counts = await Promise.all(
+    quizRegions.map(({ value }) =>
+      payload.count({
+        collection: 'books',
+        where: quizBookFilter(value)
+      })
+    )
+  )
+
+  return quizRegions.filter((_, i) => counts[i].totalDocs > 0)
+}
+
 export async function findQuizBooks(
   payload: Payload,
   preferences: Map<string, number>,
-  fallbackColour: string
+  fallbackColour: string,
+  region?: QuizRegion
 ): Promise<QuizResult['shelf']> {
   const [{ docs: candidates }, { docs: tags }] = await Promise.all([
     payload.find({
       collection: 'books',
-      where: { status: { equals: 'published' } },
+      where: quizBookFilter(region),
       select: { title: true, subtitle: true, releaseDate: true, tags: true },
       pagination: false,
       depth: 0
@@ -122,7 +145,7 @@ export async function findQuizBooks(
     collection: 'books',
     where: {
       id: { in: ranked.map(({ book }) => book.id) },
-      status: { equals: 'published' }
+      ...quizBookFilter(region)
     },
     select: {
       title: true,

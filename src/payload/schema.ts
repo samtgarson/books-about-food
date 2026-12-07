@@ -33,6 +33,10 @@ export const enum_admin_invitations_role = db_schema.enum(
   'enum_admin_invitations_role',
   ['admin', 'user', 'waitlist']
 )
+export const enum_books_quiz_regions = db_schema.enum(
+  'enum_books_quiz_regions',
+  ['UK', 'US', 'AU']
+)
 export const enum_books_contributions_tag = db_schema.enum(
   'enum_books_contributions_tag',
   ['Assistant']
@@ -349,6 +353,26 @@ export const book_votes = db_schema.table(
     index('book_votes_user_idx').on(columns.user),
     index('book_votes_updated_at_idx').on(columns.updatedAt),
     index('book_votes_created_at_idx').on(columns.createdAt)
+  ]
+)
+
+export const books_quiz_regions = db_schema.table(
+  'books_quiz_regions',
+  {
+    order: integer('order').notNull(),
+    parent: uuid('parent_id').notNull(),
+    value: enum_books_quiz_regions('value'),
+    id: uuid('id').defaultRandom().primaryKey()
+  },
+  (columns) => [
+    index('books_quiz_regions_order_idx').on(columns.order),
+    index('books_quiz_regions_parent_idx').on(columns.parent),
+    index('books_quiz_regions_value_idx').on(columns.value),
+    foreignKey({
+      columns: [columns['parent']],
+      foreignColumns: [books.id],
+      name: 'books_quiz_regions_parent_fk'
+    }).onDelete('cascade')
   ]
 )
 
@@ -1934,6 +1958,16 @@ export const relations_book_votes = relations(book_votes, ({ one }) => ({
     relationName: 'user'
   })
 }))
+export const relations_books_quiz_regions = relations(
+  books_quiz_regions,
+  ({ one }) => ({
+    parent: one(books, {
+      fields: [books_quiz_regions.parent],
+      references: [books.id],
+      relationName: 'quizRegions'
+    })
+  })
+)
 export const relations_books_palette = relations(books_palette, ({ one }) => ({
   _parentID: one(books, {
     fields: [books_palette._parentID],
@@ -2001,6 +2035,9 @@ export const relations_books_rels = relations(books_rels, ({ one }) => ({
   })
 }))
 export const relations_books = relations(books, ({ one, many }) => ({
+  quizRegions: many(books_quiz_regions, {
+    relationName: 'quizRegions'
+  }),
   palette: many(books_palette, {
     relationName: 'palette'
   }),
@@ -2457,6 +2494,7 @@ type DatabaseSchema = {
   db_schema: typeof db_schema
   enum_users_role: typeof enum_users_role
   enum_admin_invitations_role: typeof enum_admin_invitations_role
+  enum_books_quiz_regions: typeof enum_books_quiz_regions
   enum_books_contributions_tag: typeof enum_books_contributions_tag
   enum_books_links_site: typeof enum_books_links_site
   enum_books_status: typeof enum_books_status
@@ -2482,6 +2520,7 @@ type DatabaseSchema = {
   verifications: typeof verifications
   admin_invitations: typeof admin_invitations
   book_votes: typeof book_votes
+  books_quiz_regions: typeof books_quiz_regions
   books_palette: typeof books_palette
   books_contributions: typeof books_contributions
   books_preview_images: typeof books_preview_images
@@ -2528,6 +2567,7 @@ type DatabaseSchema = {
   relations_verifications: typeof relations_verifications
   relations_admin_invitations: typeof relations_admin_invitations
   relations_book_votes: typeof relations_book_votes
+  relations_books_quiz_regions: typeof relations_books_quiz_regions
   relations_books_palette: typeof relations_books_palette
   relations_books_contributions: typeof relations_books_contributions
   relations_books_preview_images: typeof relations_books_preview_images
