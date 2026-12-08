@@ -185,7 +185,6 @@ export function QuizShare({ result }: { result: QuizResult }) {
             )
           })}
         </div>
-        <p className="share-hint">Tap and hold a graphic to save it</p>
         <div className="sheet-actions">
           <button className="go" type="button" onClick={copyLink}>
             Copy link

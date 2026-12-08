@@ -959,18 +959,6 @@
   border-radius: 6px;
   background: rgb(255 255 255 / 12%);
 }
-.cookbook-quiz .share-hint {
-  display: none;
-  margin: 10px 0 0;
-  font-size: 12.5px;
-  text-align: center;
-  color: rgb(255 255 255 / 60%);
-}
-@media (hover: none) and (pointer: coarse) {
-  .cookbook-quiz .share-hint {
-    display: block;
-  }
-}
 .cookbook-quiz .share-preview[data-format='Post'] .share-placeholder {
   --share-ratio: 4 / 5;
 }
