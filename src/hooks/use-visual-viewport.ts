@@ -7,7 +7,7 @@ function toViewport(vp: VisualViewport): Viewport {
   return {
     width: vp.width,
     height: vp.height,
-    offsetTop: vp.pageTop
+    offsetTop: vp.offsetTop
   }
 }
 

@@ -262,7 +262,7 @@ export function makeShareImages(result: QuizResult) {
     ctx.fillStyle = foreground
     ctx.fillText('What kind of cookbook are you?', margin, height - 120)
     ctx.fillText(
-      `${window.location.host}/quiz · @booksabout.food`,
+      `${window.location.host.replace(/^www\./, '')}/quiz · @booksabout.food`,
       margin,
       height - 72
     )

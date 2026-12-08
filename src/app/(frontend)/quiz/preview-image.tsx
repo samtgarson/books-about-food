@@ -13,22 +13,33 @@ const coverHeight = 304
 const foreground = (colour: string) =>
   new Color(colour).luminosity() > 0.2 ? '#1D1D1B' : '#fff'
 
+async function coverFile(source: string) {
+  if (!/^\/quiz\/covers\/[a-z0-9-]+\.webp$/.test(source)) return null
+  return readFile(join(process.cwd(), 'public', source))
+}
+
+async function coverRemote(source: string) {
+  const origin = quizOrigin()
+  const url = new URL(source, origin)
+  const allowedOrigins = [origin.origin, 'https://covers.openlibrary.org']
+  if (process.env.S3_DOMAIN)
+    allowedOrigins.push(new URL(process.env.S3_DOMAIN).origin)
+  if (!allowedOrigins.includes(url.origin)) return null
+
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(4000),
+    redirect: 'error'
+  })
+  if (!response.ok) return null
+  return Buffer.from(await response.arrayBuffer())
+}
+
 async function coverImage(source: string | null) {
   if (!source) return null
   try {
-    const origin = quizOrigin()
-    const url = new URL(source, origin)
-    const allowedOrigins = [origin.origin, 'https://covers.openlibrary.org']
-    if (process.env.S3_DOMAIN)
-      allowedOrigins.push(new URL(process.env.S3_DOMAIN).origin)
-    if (!allowedOrigins.includes(url.origin)) return null
-
-    const response = await fetch(url, {
-      signal: AbortSignal.timeout(4000),
-      redirect: 'error'
-    })
-    if (!response.ok) return null
-    const file = await sharp(Buffer.from(await response.arrayBuffer()))
+    const image = (await coverFile(source)) ?? (await coverRemote(source))
+    if (!image) return null
+    const file = await sharp(image)
       .resize(coverWidth, coverHeight)
       .flatten({ background: '#F0EEEB' })
       .jpeg({ quality: 84 })
@@ -90,8 +101,8 @@ async function homePreview() {
           What kind of cookbook are you?
         </div>
         <div style={{ fontSize: 28, opacity: 0.7, marginTop: 24 }}>
-          Find your kitchen personality and match with cookbooks from the
-          catalogue.
+          Find your kitchen personality and the bestselling cookbooks that
+          share it.
         </div>
         <div style={{ display: 'flex', gap: 10, marginTop: 34 }}>
           {swatches.map((colour) => (

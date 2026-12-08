@@ -4,14 +4,13 @@ import { and, eq, isNull } from '@payloadcms/db-postgres/drizzle'
 import { getPayloadClient } from 'src/core/services/utils/payload'
 import { quiz_results } from 'src/payload/schema'
 import { z } from 'zod'
-import { findQuizBooks } from './catalogue'
 import {
   drawIsOpen,
   getDrawStatus,
   ownsDrawResult,
   rememberDrawResult
 } from './draw'
-import { quizResultPath } from './results'
+import { getQuizResult, quizResultPath } from './results'
 import { quizRegion, scoreQuiz, submission } from './scoring'
 
 export async function submitQuiz(input: unknown) {
@@ -19,24 +18,9 @@ export async function submitQuiz(input: unknown) {
   if (!validated.success) return null
 
   const payload = await getPayloadClient()
-  const { picks, region } = validated.data
-  const { mix, tags } = scoreQuiz(picks)
-  const shelf = await findQuizBooks(payload, tags, mix[0].col, region)
-  const [first, second] = shelf
-  const headline =
-    first && second
-      ? `You're mostly ${first.title}, with a pinch of ${second.title}`
-      : `You're ${mix[0].name.toLowerCase()}`
   const result = await payload.create({
     collection: 'quiz-results',
-    data: {
-      snapshot: {
-        ...(region && { region }),
-        headline: /[!?.]$/.test(headline) ? headline : headline + '.',
-        mix,
-        shelf
-      }
-    },
+    data: { snapshot: scoreQuiz(validated.data) },
     overrideAccess: true
   })
 
@@ -46,8 +30,7 @@ export async function submitQuiz(input: unknown) {
 
 const drawEntry = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  country: quizRegion,
-  adult: z.literal('on')
+  country: quizRegion
 })
 
 type DrawState = 'idle' | 'entered' | 'invalid' | 'unavailable' | 'error'
@@ -65,10 +48,10 @@ export async function enterDraw(
     return 'unavailable'
   }
 
+  const result = await getQuizResult(id)
   const entry = drawEntry.safeParse({
     email: form.get('email'),
-    country: form.get('country'),
-    adult: form.get('adult')
+    country: result?.region ?? form.get('country')
   })
   if (!entry.success) return 'invalid'
 

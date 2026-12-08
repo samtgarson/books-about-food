@@ -46,7 +46,12 @@ export default async function ResultPage({ params }: Props) {
 
   const drawStatus = await getDrawStatus(id)
   const draw = drawStatus ? (
-    <DrawForm key={id} id={id} entered={drawStatus === 'entered'} />
+    <DrawForm
+      key={id}
+      id={id}
+      region={result.region}
+      entered={drawStatus === 'entered'}
+    />
   ) : null
 
   return <ResultView result={result} draw={draw} />
