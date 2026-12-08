@@ -338,10 +338,6 @@ html:has(.cookbook-quiz .quiz-home) {
   text-decoration: none;
   display: inline-block;
 }
-.cookbook-quiz .question-nav:hover {
-  background: var(--ink);
-  color: var(--paper);
-}
 .cookbook-quiz .question-nav.next {
   margin-left: auto;
   background: var(--ink);
@@ -418,14 +414,27 @@ html:has(.cookbook-quiz .quiz-home) {
   color: var(--grey);
   font-variant-numeric: tabular-nums;
 }
-.cookbook-quiz .ans:hover,
 .cookbook-quiz .ans.picked {
   background: var(--ink);
   color: #fff;
 }
-.cookbook-quiz .ans:hover .n,
 .cookbook-quiz .ans.picked .n {
   color: rgba(255, 255, 255, 0.6);
+}
+/* Touch screens keep :hover on the last tapped spot, which would carry over
+   to whatever sits there on the next question. */
+@media (hover: hover) {
+  .cookbook-quiz .question-nav:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .cookbook-quiz .ans:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .cookbook-quiz .ans:hover .n {
+    color: rgba(255, 255, 255, 0.6);
+  }
 }
 .cookbook-quiz .qfoot {
   display: flex;
