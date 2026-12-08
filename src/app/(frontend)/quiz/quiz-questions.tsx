@@ -16,17 +16,15 @@ import { QuizOrbRoam } from './quiz-orb'
 const loadingTime = 6000
 const messageFade = 220
 
-function loadingMessages(region: QuizRegion | null | undefined) {
-  const shelf =
-    region === 'AU'
-      ? 'Australian bestsellers'
-      : region
-        ? `${region} bestsellers`
-        : 'cookbooks from our catalogue'
+function regionName(region: QuizRegion) {
+  return region === 'AU' ? 'Australian' : region
+}
+
+function loadingMessages(region: QuizRegion) {
   return [
     'Weighing up your answers',
     'Crunching the numbers',
-    `Matching you with ${shelf}`,
+    `Matching you with 100 ${regionName(region)} bestsellers`,
     'Pulling your shelf together'
   ]
 }
@@ -35,7 +33,7 @@ function QuizLoading({
   region,
   title
 }: {
-  region: QuizRegion | null | undefined
+  region: QuizRegion
   title: RefObject<HTMLHeadingElement | null>
 }) {
   const [messages] = useState(() => loadingMessages(region))
@@ -84,7 +82,7 @@ export function QuizQuestions({
 }: {
   regions: readonly { label: string; value: QuizRegion }[]
 }) {
-  const [region, setRegion] = useState<QuizRegion | null>()
+  const [region, setRegion] = useState<QuizRegion>()
   const [index, setIndex] = useState(0)
   const [picks, setPicks] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
@@ -116,7 +114,7 @@ export function QuizQuestions({
 
     try {
       const [path] = await Promise.all([
-        submitQuiz({ picks, region: region ?? undefined }),
+        submitQuiz({ picks, region }),
         new Promise((resolve) => setTimeout(resolve, loadingTime))
       ])
       if (path) {
@@ -140,24 +138,18 @@ export function QuizQuestions({
           <h1>What kind of cookbook are you?</h1>
           <p>
             Tell us how you cook, eat and set the table. We’ll find your kitchen
-            personality and match you with cookbooks from our catalogue.
+            personality and the bestselling cookbooks that share it.
           </p>
           <div className="cta quiz-stagger">
-            {regions.length ? (
-              regions.map(({ value }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setRegion(value)}
-                >
-                  Take the {value === 'AU' ? 'Australian' : value} quiz
-                </button>
-              ))
-            ) : (
-              <button type="button" onClick={() => setRegion(null)}>
-                Take the quiz
+            {regions.map(({ value }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setRegion(value)}
+              >
+                Take the {regionName(value)} quiz
               </button>
-            )}
+            ))}
           </div>
         </div>
       </section>
@@ -225,7 +217,7 @@ export function QuizQuestions({
                 }
               }}
             >
-              {index || !regions.length ? 'Back' : 'Change region'}
+              {index ? 'Back' : 'Change region'}
             </button>
             {!last && picks[index] !== undefined && (
               <button

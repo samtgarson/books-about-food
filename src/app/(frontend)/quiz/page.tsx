@@ -1,12 +1,11 @@
 import type { Metadata } from 'next'
-import { getPayloadClient } from 'src/core/services/utils/payload'
-import { getAvailableQuizRegions } from './catalogue'
+import { quizRegions } from 'src/core/quiz-regions'
 import { quizOrigin } from './origin'
 import { QuizQuestions } from './quiz-questions'
 
 const title = 'What kind of cookbook are you?'
 const description =
-  'Find your kitchen personality and match with cookbooks from the Books About Food catalogue.'
+  'Find your kitchen personality and the bestselling cookbooks that share it.'
 const image = '/quiz/opengraph-image.png'
 
 export const metadata: Metadata = {
@@ -25,8 +24,6 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
-export default async function QuizPage() {
-  const payload = await getPayloadClient()
-  const regions = await getAvailableQuizRegions(payload)
-  return <QuizQuestions regions={regions} />
+export default function QuizPage() {
+  return <QuizQuestions regions={quizRegions} />
 }
