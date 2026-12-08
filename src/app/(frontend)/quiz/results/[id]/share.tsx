@@ -1,16 +1,43 @@
-import { useRef, useState } from 'react'
+import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
 import type { QuizResult } from '../../scoring'
-import { makeShareImage } from './share-image'
+import { makeShareImages, shareOptions } from './share-image'
+
+type SharePreview = { blob: Blob; url: string }
 
 export function QuizShare({ result }: { result: QuizResult }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [format, setFormat] = useState<'Story' | 'Post'>('Story')
-  const [design, setDesign] = useState<'Personality' | 'Shelf'>('Personality')
+  const [started, setStarted] = useState(false)
+  const [previews, setPreviews] = useState<(SharePreview | null)[]>([])
+  const [selected, setSelected] = useState(0)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
+  useEffect(() => {
+    if (!started) return
+    let active = true
+    const urls: string[] = []
+    void (async () => {
+      const images = await Promise.allSettled(makeShareImages(result))
+      if (!active) return
+      const next = images.map((image) => {
+        if (image.status === 'rejected') return null
+        const url = URL.createObjectURL(image.value)
+        urls.push(url)
+        return { blob: image.value, url }
+      })
+      setPreviews(next)
+      const first = next.findIndex(Boolean)
+      if (first >= 0) setSelected((index) => (next[index] ? index : first))
+    })()
+    return () => {
+      active = false
+      for (const url of urls) URL.revokeObjectURL(url)
+    }
+  }, [started, result])
+
   async function copyLink() {
-    const url = window.location.href
+    const url = window.location.href.split('#')[0]
     try {
       await navigator.clipboard.writeText(url)
       setMessage('Link copied. Anyone with the link can see this result.')
@@ -20,21 +47,25 @@ export function QuizShare({ result }: { result: QuizResult }) {
   }
 
   async function shareImage(share: boolean) {
+    const preview = previews[selected]
+    if (!preview) return
+    const { format, design } = shareOptions[selected]
+    const filename = `my-cookbook-${design.toLowerCase()}-${format.toLowerCase()}.png`
+
     setMessage('')
     setBusy(true)
     try {
-      const blob = await makeShareImage(result, format, design)
-      const filename = `my-cookbook-${design.toLowerCase()}-${format.toLowerCase()}.png`
-      const file = new File([blob], filename, { type: 'image/png' })
+      const file = new File([preview.blob], filename, { type: 'image/png' })
       if (share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text: window.location.href })
+        await navigator.share({
+          files: [file],
+          text: window.location.href.split('#')[0]
+        })
       } else {
-        const url = URL.createObjectURL(blob)
         const link = document.createElement('a')
-        link.href = url
+        link.href = preview.url
         link.download = filename
         link.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
         setMessage('Image ready to save.')
       }
     } catch (error) {
@@ -46,6 +77,13 @@ export function QuizShare({ result }: { result: QuizResult }) {
     }
   }
 
+  const generating = started && !previews.length
+  const previewStatus = generating
+    ? 'Generating your graphics…'
+    : previews.length > 0 && previews.some((preview) => !preview)
+      ? 'Some images could not be generated. You can still copy your link.'
+      : ''
+
   return (
     <>
       <button
@@ -53,10 +91,11 @@ export function QuizShare({ result }: { result: QuizResult }) {
         className="sharebtn"
         onClick={() => {
           setMessage('')
+          setStarted(true)
           dialog.current?.showModal()
         }}
       >
-        Share this result <span aria-hidden="true">↗</span>
+        Share your result <span aria-hidden="true">↗</span>
       </button>
       <dialog
         className="quiz-share"
@@ -64,36 +103,48 @@ export function QuizShare({ result }: { result: QuizResult }) {
         aria-labelledby="quiz-share-title"
       >
         <div className="sheet-head">
-          <h2 id="quiz-share-title">Share this result</h2>
+          <h2 id="quiz-share-title">Share your result</h2>
           <form method="dialog">
             <button type="submit" className="x" aria-label="Close">
               ✕
             </button>
           </form>
         </div>
-        <div className="seg" aria-label="Image format" role="group">
-          {(['Story', 'Post'] as const).map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={value === format}
-              onClick={() => setFormat(value)}
-            >
-              {value}
-            </button>
-          ))}
-        </div>
-        <div className="seg" aria-label="Image design" role="group">
-          {(['Personality', 'Shelf'] as const).map((value) => (
-            <button
-              type="button"
-              key={value}
-              aria-pressed={value === design}
-              onClick={() => setDesign(value)}
-            >
-              {value}
-            </button>
-          ))}
+        <div
+          className="share-previews quiz-stagger"
+          role="group"
+          aria-label="Share graphics"
+          aria-busy={generating}
+        >
+          {shareOptions.map(({ format, design }, i) => {
+            const preview = previews[i]
+            return (
+              <button
+                type="button"
+                className="share-preview"
+                data-format={format}
+                key={`${format}-${design}`}
+                aria-pressed={selected === i}
+                disabled={!preview}
+                onClick={() => setSelected(i)}
+              >
+                {preview ? (
+                  <Image
+                    src={preview.url}
+                    width={1080}
+                    height={format === 'Story' ? 1920 : 1350}
+                    alt=""
+                    unoptimized
+                  />
+                ) : (
+                  <span className="share-placeholder" aria-hidden="true" />
+                )}
+                <span>
+                  {format} · {design}
+                </span>
+              </button>
+            )
+          })}
         </div>
         <div className="sheet-actions">
           <button className="go" type="button" onClick={copyLink}>
@@ -102,7 +153,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
           <button
             className="ghost"
             type="button"
-            disabled={busy}
+            disabled={busy || !previews[selected]}
             onClick={() => shareImage(true)}
           >
             Share image
@@ -110,14 +161,14 @@ export function QuizShare({ result }: { result: QuizResult }) {
           <button
             className="ghost"
             type="button"
-            disabled={busy}
+            disabled={busy || !previews[selected]}
             onClick={() => shareImage(false)}
           >
             Save image
           </button>
         </div>
         <p className="sheet-note" role="status">
-          {message}
+          {message || previewStatus}
         </p>
       </dialog>
     </>

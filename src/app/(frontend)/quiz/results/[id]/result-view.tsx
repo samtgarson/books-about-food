@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { quizRegions } from 'src/core/quiz-regions'
 import { QuizLogo } from '../../quiz-logo'
 import type { QuizResult } from '../../scoring'
@@ -34,28 +34,64 @@ export function ResultView({
     ({ value }) => value === result.region
   )?.label
   const [selected, setSelected] = useState(main)
+  const resultRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const groups =
+      resultRef.current?.querySelectorAll<HTMLElement>('[data-quiz-reveal]')
+    if (!groups || !window.IntersectionObserver) return
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        const group = entry.target as HTMLElement
+        group.dataset.quizReveal = 'visible'
+        observer.unobserve(group)
+      }
+    })
+
+    for (const group of groups) {
+      group.dataset.quizReveal = 'waiting'
+      observer.observe(group)
+    }
+    return () => observer.disconnect()
+  }, [])
   const total = result.mix.reduce((sum, entry) => sum + entry.points, 0)
   const percent = (points: number) => Math.round((points / total) * 100)
 
   return (
-    <>
+    <div ref={resultRef}>
       <section className="hero solo pad">
-        <div>
+        <div className="quiz-stagger">
           <QuizLogo size={56} className="mini" />
           <p className="label">Cookbook personality</p>
           <h1 id="rname">{result.headline}</h1>
           <p className="sub">{main.line}</p>
           <p className="label alabel">Cookbook archetype</p>
           <p className="asent">
-            Mostly the {short(main.name)}, with a sprinkle of the{' '}
-            {short(second.name)}.
+            Mostly the{' '}
+            <a
+              href="#pmix"
+              style={{ textDecorationColor: main.col }}
+              onClick={() => setSelected(main)}
+            >
+              {short(main.name)}
+            </a>
+            , with a sprinkle of the{' '}
+            <a
+              href="#pmix"
+              style={{ textDecorationColor: second.col }}
+              onClick={() => setSelected(second)}
+            >
+              {short(second.name)}
+            </a>
+            .
           </p>
           <a className="amore" href="#pmix">
             Read more about the archetypes
           </a>
           <QuizShare result={result} />
         </div>
-        <div className="herocovers">
+        <div className="herocovers quiz-stagger">
           {result.shelf.slice(0, 2).map((book) => (
             <Cover key={book.slug ?? book.title} book={book} />
           ))}
@@ -63,7 +99,7 @@ export function ResultView({
       </section>
       <div className="panels">
         {result.shelf.length > 0 && (
-          <section className="panel pad">
+          <section className="panel pad" data-quiz-reveal>
             <h2>If you were a shelf</h2>
             {result.shelf[0].slug && (
               <p className="who">
@@ -72,7 +108,7 @@ export function ResultView({
                   : 'Picked from the Books About Food catalogue.'}
               </p>
             )}
-            <ol className="list">
+            <ol className="list" data-quiz-reveal>
               {result.shelf.map((book, i) => (
                 <li key={book.slug ?? `${book.title}-${i}`}>
                   <Link
@@ -109,7 +145,7 @@ export function ResultView({
             </ol>
           </section>
         )}
-        <section className="panel pad" id="pmix">
+        <section className="panel pad" id="pmix" tabIndex={-1} data-quiz-reveal>
           <h2>Archetype mix</h2>
           <p className="who">
             How the answers split across archetypes. Select a colour to read
@@ -145,7 +181,7 @@ export function ResultView({
         </section>
       </div>
       {draw}
-      <div className="strip">
+      <div className="strip" data-quiz-reveal>
         <Link href="/quiz">
           Take the quiz <span aria-hidden="true">↺</span>
         </Link>
@@ -153,6 +189,6 @@ export function ResultView({
           Books About Food <span aria-hidden="true">↗</span>
         </Link>
       </div>
-    </>
+    </div>
   )
 }

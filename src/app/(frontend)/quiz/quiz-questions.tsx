@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { QuizRegion } from 'src/core/quiz-regions'
 import { submitQuiz } from './actions'
 import questions from './questions.json'
-import { QuizLogo } from './quiz-logo'
+import { QuizOrb } from './quiz-orb'
 
 export function QuizQuestions({
   regions
@@ -42,7 +42,11 @@ export function QuizQuestions({
     setBusy(true)
 
     try {
-      const path = await submitQuiz({ picks, region: region ?? undefined })
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+      const [path] = await Promise.all([
+        submitQuiz({ picks, region: region ?? undefined }),
+        new Promise((resolve) => setTimeout(resolve, motion.matches ? 0 : 1400))
+      ])
       if (path) {
         window.location.assign(path)
         return
@@ -59,28 +63,30 @@ export function QuizQuestions({
   if (region === undefined)
     return (
       <section className="quiz-home pad">
-        <QuizLogo size={96} />
-        <h1>What kind of cookbook are you?</h1>
-        <p>
-          Tell us how you cook, eat and set the table. We’ll find your kitchen
-          personality and match you with cookbooks from our catalogue.
-        </p>
-        <div className="cta">
-          {regions.length ? (
-            regions.map(({ label, value }) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setRegion(value)}
-              >
-                Take the {label} quiz
+        <QuizOrb />
+        <div className="quiz-home-content quiz-stagger">
+          <h1>What kind of cookbook are you?</h1>
+          <p>
+            Tell us how you cook, eat and set the table. We’ll find your kitchen
+            personality and match you with cookbooks from our catalogue.
+          </p>
+          <div className="cta quiz-stagger">
+            {regions.length ? (
+              regions.map(({ value }) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setRegion(value)}
+                >
+                  Take the {value === 'AU' ? 'Australian' : value} quiz
+                </button>
+              ))
+            ) : (
+              <button type="button" onClick={() => setRegion(null)}>
+                Take the quiz
               </button>
-            ))
-          ) : (
-            <button type="button" onClick={() => setRegion(null)}>
-              Take the quiz
-            </button>
-          )}
+            )}
+          </div>
         </div>
       </section>
     )
@@ -88,10 +94,14 @@ export function QuizQuestions({
   if (busy)
     return (
       <section className="quiz-home pad" aria-busy="true">
-        <QuizLogo size={96} />
-        <h1 ref={title} tabIndex={-1} role="status">
-          Pulling your shelf together
-        </h1>
+        <QuizOrb />
+        <div className="quiz-home-content quiz-loading quiz-stagger">
+          <p className="label">Hold tight</p>
+          <h1 ref={title} tabIndex={-1} role="status">
+            Pulling your shelf together
+          </h1>
+          <div className="quiz-loading-bar" aria-hidden="true" />
+        </div>
       </section>
     )
 
@@ -101,7 +111,7 @@ export function QuizQuestions({
         <Link href="/">Books About Food</Link>
         <span aria-hidden="true">·</span> Cookbook quiz
       </header>
-      <section className="quiz-question pad">
+      <section className="quiz-question pad quiz-stagger" key={index}>
         <div className="qtop">
           <p className="label">
             Question {index + 1} of {questions.length}
@@ -115,7 +125,7 @@ export function QuizQuestions({
         <h1 className="qtext" tabIndex={-1} ref={title}>
           {question.question}
         </h1>
-        <div className="answers">
+        <div className="answers quiz-stagger">
           {question.answers.map(({ text }, i) => (
             <button
               type="button"
@@ -139,9 +149,9 @@ export function QuizQuestions({
             Submit your answers <span aria-hidden="true">→</span>
           </button>
         )}
-        <div className="qfoot">
+        <div className="qfoot quiz-stagger">
           <button
-            className="outline"
+            className="question-nav"
             type="button"
             onClick={() => {
               if (index) setIndex(index - 1)
@@ -155,7 +165,7 @@ export function QuizQuestions({
           </button>
           {!last && picks[index] !== undefined && (
             <button
-              className="next outline"
+              className="next question-nav"
               type="button"
               onClick={() => setIndex(index + 1)}
             >

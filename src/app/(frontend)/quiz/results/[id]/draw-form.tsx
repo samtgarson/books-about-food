@@ -16,7 +16,11 @@ export function DrawForm({ id, entered }: { id: string; entered: boolean }) {
   )
 
   return (
-    <section className="quiz-draw pad" aria-labelledby="quiz-draw-title">
+    <section
+      className="quiz-draw pad"
+      data-quiz-reveal
+      aria-labelledby="quiz-draw-title"
+    >
       <h2 id="quiz-draw-title">Join our newsletter</h2>
       <a
         className="draw-newsletter"

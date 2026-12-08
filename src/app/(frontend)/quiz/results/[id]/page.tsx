@@ -14,21 +14,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!result) notFound()
 
   const path = quizResultPath(id)
+  const [main, second] = result.mix
+  const shareTitle = result.headline.replace(/^(You’re|You're)/, 'I’m')
+  const description = `${main.name}, with a sprinkle of ${second.name}. ${main.line} What kind of cookbook are you?`
   return {
     title: result.headline,
-    description: result.mix[0].line,
+    description,
     robots: { index: false, follow: true },
     alternates: { canonical: path },
     openGraph: {
-      title: result.headline,
-      description: result.mix[0].line,
+      title: shareTitle,
+      description,
       url: path,
       images: [{ url: `${path}/opengraph-image.png`, width: 1200, height: 630 }]
     },
     twitter: {
       card: 'summary_large_image',
-      title: result.headline,
-      description: result.mix[0].line,
+      title: shareTitle,
+      description,
       images: [`${path}/opengraph-image.png`]
     }
   }
