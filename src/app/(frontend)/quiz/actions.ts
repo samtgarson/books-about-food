@@ -11,7 +11,7 @@ import {
   ownsDrawResult,
   rememberDrawResult
 } from './draw'
-import { quizResultPath } from './results'
+import { getQuizResult, quizResultPath } from './results'
 import { quizRegion, scoreQuiz, submission } from './scoring'
 
 export async function submitQuiz(input: unknown) {
@@ -46,8 +46,7 @@ export async function submitQuiz(input: unknown) {
 
 const drawEntry = z.object({
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
-  country: quizRegion,
-  adult: z.literal('on')
+  country: quizRegion
 })
 
 type DrawState = 'idle' | 'entered' | 'invalid' | 'unavailable' | 'error'
@@ -65,10 +64,10 @@ export async function enterDraw(
     return 'unavailable'
   }
 
+  const result = await getQuizResult(id)
   const entry = drawEntry.safeParse({
     email: form.get('email'),
-    country: form.get('country'),
-    adult: form.get('adult')
+    country: result?.region ?? form.get('country')
   })
   if (!entry.success) return 'invalid'
 

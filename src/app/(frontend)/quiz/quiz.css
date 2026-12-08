@@ -758,12 +758,8 @@
   font-size: clamp(24px, 6vw, 32px);
   margin-bottom: 12px;
 }
-.cookbook-quiz .draw-newsletter {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .cookbook-quiz .draw-intro {
-  margin-top: 20px;
+  margin-top: 8px;
 }
 .cookbook-quiz .quiz-draw form {
   display: grid;
@@ -775,11 +771,6 @@
   display: grid;
   gap: 6px;
 }
-.cookbook-quiz .quiz-draw .draw-age {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .cookbook-quiz .quiz-draw input {
   pointer-events: auto;
 }
@@ -790,9 +781,6 @@
   padding: 10px 14px;
   border-radius: 8px;
   font-size: 16px;
-}
-.cookbook-quiz .quiz-draw input[type='checkbox'] {
-  accent-color: #ecd16f;
 }
 .cookbook-quiz .draw-terms {
   color: rgb(255 255 255 / 72%);

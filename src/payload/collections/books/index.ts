@@ -161,7 +161,7 @@ export const Books: CollectionConfig = {
       type: 'select',
       hasMany: true,
       index: true,
-      options: [...quizRegions],
+      options: quizRegions.map(({ label, value }) => ({ label, value })),
       access: { create: canSetQuizRegions, update: canSetQuizRegions },
       admin: {
         position: 'sidebar',
