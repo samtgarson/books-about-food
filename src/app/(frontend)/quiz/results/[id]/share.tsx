@@ -4,12 +4,19 @@ import type { QuizResult } from '../../scoring'
 import { makeShareImages, shareOptions } from './share-image'
 
 type SharePreview = { blob: Blob; url: string }
+type ShareFormat = (typeof shareOptions)[number]['format']
+
+const formats: { value: ShareFormat; label: string }[] = [
+  { value: 'Story', label: 'Story' },
+  { value: 'Post', label: 'Post' }
+]
 
 export function QuizShare({ result }: { result: QuizResult }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [started, setStarted] = useState(false)
   const [previews, setPreviews] = useState<(SharePreview | null)[]>([])
   const [selected, setSelected] = useState(0)
+  const format = shareOptions[selected].format
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -49,7 +56,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
   async function shareImage(share: boolean) {
     const preview = previews[selected]
     if (!preview) return
-    const { format, design } = shareOptions[selected]
+    const { design } = shareOptions[selected]
     const filename = `my-cookbook-${design.toLowerCase()}-${format.toLowerCase()}.png`
 
     setMessage('')
@@ -75,6 +82,21 @@ export function QuizShare({ result }: { result: QuizResult }) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function chooseFormat(next: ShareFormat) {
+    if (next === format) return
+    const { design } = shareOptions[selected]
+    const matches = shareOptions
+      .map((option, i) => ({ ...option, i }))
+      .filter((option) => option.format === next)
+    const match =
+      matches.find(
+        (option) => option.design === design && previews[option.i]
+      ) ??
+      matches.find((option) => previews[option.i]) ??
+      matches[0]
+    setSelected(match.i)
   }
 
   const generating = started && !previews.length
@@ -110,13 +132,27 @@ export function QuizShare({ result }: { result: QuizResult }) {
             </button>
           </form>
         </div>
+        <div className="share-formats" role="group" aria-label="Graphic size">
+          {formats.map(({ value, label }) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={format === value}
+              onClick={() => chooseFormat(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div
           className="share-previews quiz-stagger"
           role="group"
-          aria-label="Share graphics"
+          aria-label={`${format} graphics`}
           aria-busy={generating}
+          key={format}
         >
-          {shareOptions.map(({ format, design }, i) => {
+          {shareOptions.map(({ format: optionFormat, design }, i) => {
+            if (optionFormat !== format) return null
             const preview = previews[i]
             return (
               <button
@@ -139,9 +175,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
                 ) : (
                   <span className="share-placeholder" aria-hidden="true" />
                 )}
-                <span>
-                  {format} · {design}
-                </span>
+                <span>{design}</span>
               </button>
             )
           })}

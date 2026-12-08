@@ -884,6 +884,30 @@
   scroll-margin-top: 24px;
 }
 
+.cookbook-quiz .share-formats {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 14px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+}
+.cookbook-quiz .share-formats button {
+  min-width: 84px;
+  min-height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: none;
+  color: rgb(255 255 255 / 70%);
+  font-size: 13px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.cookbook-quiz .share-formats button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
 .cookbook-quiz .share-previews {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -891,35 +915,34 @@
 }
 .cookbook-quiz .share-preview {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   justify-items: center;
+  align-content: start;
   padding: 8px;
   border: 1px solid rgb(255 255 255 / 25%);
-  border-radius: 10px;
+  border-radius: 12px;
   color: #fff;
   font-size: 13px;
 }
 .cookbook-quiz .share-preview[aria-pressed='true'] {
   border-color: #ecd16f;
 }
-.cookbook-quiz .share-preview :is(img, .share-placeholder) {
+.cookbook-quiz .share-preview img {
   width: auto;
+  height: auto;
   max-width: 100%;
-  height: clamp(92px, 23svh, 190px);
-  border-radius: 4px;
-  object-fit: contain;
+  max-height: min(52svh, 440px);
+  border-radius: 6px;
 }
 .cookbook-quiz .share-placeholder {
-  aspect-ratio: 9 / 16;
+  --share-ratio: 9 / 16;
+  width: min(100%, min(52svh, 440px) * var(--share-ratio));
+  aspect-ratio: var(--share-ratio);
+  border-radius: 6px;
   background: rgb(255 255 255 / 12%);
 }
 .cookbook-quiz .share-preview[data-format='Post'] .share-placeholder {
-  aspect-ratio: 4 / 5;
-}
-@media (min-width: 620px) {
-  .cookbook-quiz .share-previews {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+  --share-ratio: 4 / 5;
 }
 
 @media (prefers-reduced-motion: no-preference) {
