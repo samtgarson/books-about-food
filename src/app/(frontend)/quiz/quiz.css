@@ -812,7 +812,7 @@
   left: 0;
   width: clamp(80px, 24vw, 152px);
   aspect-ratio: 1;
-  z-index: 1;
+  z-index: 3;
   cursor: grab;
   touch-action: none;
   user-select: none;
