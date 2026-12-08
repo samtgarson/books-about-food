@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getDrawStatus } from '../../draw'
+import { quizOrigin } from '../../origin'
 import { getQuizResult, quizResultPath } from '../../results'
 import { DrawForm } from './draw-form'
 import { ResultView } from './result-view'
@@ -18,6 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const shareTitle = result.headline.replace(/^(You’re|You're)/, 'I’m')
   const description = `${main.name}, with a sprinkle of ${second.name}. ${main.line} What kind of cookbook are you?`
   return {
+    metadataBase: quizOrigin(),
     title: result.headline,
     description,
     robots: { index: false, follow: true },

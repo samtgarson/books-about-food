@@ -3,8 +3,8 @@ import { ImageResponse } from 'next/og'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { appUrl } from 'src/utils/app-url'
 import { loadFonts } from 'src/utils/image-response-helpers'
+import { quizOrigin } from './origin'
 import type { QuizResult } from './scoring'
 
 const size = { width: 1200, height: 630 }
@@ -16,11 +16,9 @@ const foreground = (colour: string) =>
 async function coverImage(source: string | null) {
   if (!source) return null
   try {
-    const url = new URL(source, appUrl())
-    const allowedOrigins = [
-      new URL(appUrl()).origin,
-      'https://covers.openlibrary.org'
-    ]
+    const origin = quizOrigin()
+    const url = new URL(source, origin)
+    const allowedOrigins = [origin.origin, 'https://covers.openlibrary.org']
     if (process.env.S3_DOMAIN)
       allowedOrigins.push(new URL(process.env.S3_DOMAIN).origin)
     if (!allowedOrigins.includes(url.origin)) return null
@@ -155,7 +153,7 @@ async function resultPreview(result: QuizResult) {
           : 34
   const books = result.shelf.slice(0, 2)
   const images = await Promise.all(books.map(({ cover }) => coverImage(cover)))
-  const host = new URL(appUrl()).host.replace(/^www\./, '')
+  const host = quizOrigin().host.replace(/^www\./, '')
 
   return (
     <div

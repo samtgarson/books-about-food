@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getPayloadClient } from 'src/core/services/utils/payload'
 import { getAvailableQuizRegions } from './catalogue'
+import { quizOrigin } from './origin'
 import { QuizQuestions } from './quiz-questions'
 
 const title = 'What kind of cookbook are you?'
@@ -9,6 +10,7 @@ const description =
 const image = '/quiz/opengraph-image.png'
 
 export const metadata: Metadata = {
+  metadataBase: quizOrigin(),
   title,
   description,
   alternates: { canonical: '/quiz' },
