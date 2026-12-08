@@ -23,11 +23,36 @@ export function QuizOrb() {
     let frame = 0
     let last = 0
     let drag: { id: number; x: number; y: number; time: number } | undefined
+    let press: { id: number; target: HTMLElement } | undefined
+    let pointer: { x: number; y: number } | undefined
+
+    function controlBelow(pointX: number, pointY: number) {
+      const below = document
+        .elementsFromPoint(pointX, pointY)
+        .find((element) => !orb.contains(element))
+      const control = below?.closest('button, a')
+      return control instanceof HTMLElement ? control : undefined
+    }
+
+    function overOrb(pointX: number, pointY: number) {
+      const radius = orb.offsetWidth / 2
+      return Math.hypot(pointX - x - radius, pointY - y - radius) <= radius
+    }
+
+    function updatePassThrough() {
+      const through =
+        !drag &&
+        pointer !== undefined &&
+        overOrb(pointer.x, pointer.y) &&
+        controlBelow(pointer.x, pointer.y) !== undefined
+      orb.style.pointerEvents = through ? 'none' : ''
+    }
 
     function place() {
       x = Math.max(0, Math.min(right, x))
       y = Math.max(0, Math.min(bottom, y))
       orb.style.transform = `translate3d(${x}px, ${y}px, 0)`
+      updatePassThrough()
     }
 
     function resize() {
@@ -64,7 +89,12 @@ export function QuizOrb() {
     orb.addEventListener(
       'pointerdown',
       (event) => {
-        if (drag || event.button !== 0) return
+        if (drag || press || event.button !== 0) return
+        const control = controlBelow(event.clientX, event.clientY)
+        if (control) {
+          press = { id: event.pointerId, target: control }
+          return
+        }
         drag = {
           id: event.pointerId,
           x: event.clientX,
@@ -112,6 +142,44 @@ export function QuizOrb() {
         }
         drag = undefined
         resume()
+      },
+      options
+    )
+
+    orb.addEventListener(
+      'pointerup',
+      (event) => {
+        if (press?.id !== event.pointerId) return
+        const { target } = press
+        press = undefined
+        if (controlBelow(event.clientX, event.clientY) === target)
+          target.click()
+      },
+      options
+    )
+
+    orb.addEventListener(
+      'pointercancel',
+      (event) => {
+        if (press?.id === event.pointerId) press = undefined
+      },
+      options
+    )
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.pointerType !== 'mouse' || event.buttons) return
+        pointer = { x: event.clientX, y: event.clientY }
+        updatePassThrough()
+      },
+      options
+    )
+    document.documentElement.addEventListener(
+      'pointerleave',
+      () => {
+        pointer = undefined
+        updatePassThrough()
       },
       options
     )
