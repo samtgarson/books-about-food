@@ -111,7 +111,7 @@ export function QuizQuestions({
         <Link href="/">Books About Food</Link>
         <span aria-hidden="true">·</span> Cookbook quiz
       </header>
-      <section className="quiz-question pad quiz-stagger" key={index}>
+      <section className="quiz-question pad quiz-stagger">
         <div className="qtop">
           <p className="label">
             Question {index + 1} of {questions.length}
@@ -122,56 +122,58 @@ export function QuizQuestions({
             ))}
           </div>
         </div>
-        <h1 className="qtext" tabIndex={-1} ref={title}>
-          {question.question}
-        </h1>
-        <div className="answers quiz-stagger">
-          {question.answers.map(({ text }, i) => (
-            <button
-              type="button"
-              className={picks[index] === i ? 'ans picked' : 'ans'}
-              key={text}
-              onClick={() => answer(i)}
-              aria-pressed={picks[index] === i}
-            >
-              <span className="n" aria-hidden="true">
-                {i + 1}
-              </span>
-              <span>{text}</span>
-            </button>
-          ))}
-        </div>
-        {failed && (
-          <p role="alert">We could not save your result. Try again.</p>
-        )}
-        {last && picks[index] !== undefined && (
-          <button className="submit" type="button" onClick={finish}>
-            Submit your answers <span aria-hidden="true">→</span>
-          </button>
-        )}
-        <div className="qfoot quiz-stagger">
-          <button
-            className="question-nav"
-            type="button"
-            onClick={() => {
-              if (index) setIndex(index - 1)
-              else {
-                setRegion(undefined)
-                setPicks([])
-              }
-            }}
-          >
-            {index || !regions.length ? 'Back' : 'Change region'}
-          </button>
-          {!last && picks[index] !== undefined && (
-            <button
-              className="next question-nav"
-              type="button"
-              onClick={() => setIndex(index + 1)}
-            >
-              Next
+        <div className="quiz-question-body quiz-stagger" key={index}>
+          <h1 className="qtext" tabIndex={-1} ref={title}>
+            {question.question}
+          </h1>
+          <div className="answers quiz-stagger">
+            {question.answers.map(({ text }, i) => (
+              <button
+                type="button"
+                className={picks[index] === i ? 'ans picked' : 'ans'}
+                key={text}
+                onClick={() => answer(i)}
+                aria-pressed={picks[index] === i}
+              >
+                <span className="n" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span>{text}</span>
+              </button>
+            ))}
+          </div>
+          {failed && (
+            <p role="alert">We could not save your result. Try again.</p>
+          )}
+          {last && picks[index] !== undefined && (
+            <button className="submit" type="button" onClick={finish}>
+              Submit your answers <span aria-hidden="true">→</span>
             </button>
           )}
+          <div className="qfoot quiz-stagger">
+            <button
+              className="question-nav"
+              type="button"
+              onClick={() => {
+                if (index) setIndex(index - 1)
+                else {
+                  setRegion(undefined)
+                  setPicks([])
+                }
+              }}
+            >
+              {index || !regions.length ? 'Back' : 'Change region'}
+            </button>
+            {!last && picks[index] !== undefined && (
+              <button
+                className="next question-nav"
+                type="button"
+                onClick={() => setIndex(index + 1)}
+              >
+                Next
+              </button>
+            )}
+          </div>
         </div>
       </section>
     </>

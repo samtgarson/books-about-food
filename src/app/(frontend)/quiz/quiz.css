@@ -362,6 +362,10 @@
 .cookbook-quiz .submit {
   margin-bottom: 12px;
 }
+.cookbook-quiz .quiz-question-body {
+  display: contents;
+  --quiz-delay: 65ms;
+}
 .cookbook-quiz .qtext {
   font-size: clamp(23.5px, 6.3vw, 36px);
   margin: clamp(24px, 6vw, 40px) 0 clamp(20px, 5vw, 32px);
