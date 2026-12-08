@@ -146,7 +146,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
         </div>
         <div
           className="share-previews quiz-stagger"
-          role="group"
+          role="radiogroup"
           aria-label={`${format} graphics`}
           aria-busy={generating}
           key={format}
@@ -155,31 +155,37 @@ export function QuizShare({ result }: { result: QuizResult }) {
             if (optionFormat !== format) return null
             const preview = previews[i]
             return (
-              <button
-                type="button"
+              <label
                 className="share-preview"
                 data-format={format}
                 key={`${format}-${design}`}
-                aria-pressed={selected === i}
-                disabled={!preview}
-                onClick={() => setSelected(i)}
               >
+                <input
+                  type="radio"
+                  name="quiz-share-graphic"
+                  className="sr-only"
+                  checked={selected === i}
+                  disabled={!preview}
+                  onChange={() => setSelected(i)}
+                />
                 {preview ? (
                   <Image
                     src={preview.url}
                     width={1080}
                     height={format === 'Story' ? 1920 : 1350}
-                    alt=""
+                    alt={`${format} graphic: ${design}`}
+                    draggable
                     unoptimized
                   />
                 ) : (
                   <span className="share-placeholder" aria-hidden="true" />
                 )}
                 <span>{design}</span>
-              </button>
+              </label>
             )
           })}
         </div>
+        <p className="share-hint">Tap and hold a graphic to save it</p>
         <div className="sheet-actions">
           <button className="go" type="button" onClick={copyLink}>
             Copy link
