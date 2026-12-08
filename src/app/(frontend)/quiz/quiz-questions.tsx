@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import type { QuizRegion } from 'src/core/quiz-regions'
 import { submitQuiz } from './actions'
@@ -109,8 +108,11 @@ export function QuizQuestions({
   return (
     <>
       <header>
-        <Link href="/">Books About Food</Link>
-        <span aria-hidden="true">·</span> Cookbook quiz
+        <a href="https://booksabout.food" target="_blank" rel="noopener">
+          <span>Books About Food</span>
+          <span aria-hidden="true">·</span> Cookbook quiz
+          <span className="sr-only">(opens in a new tab)</span>
+        </a>
       </header>
       <section className="quiz-question pad quiz-stagger">
         <div className="qtop">

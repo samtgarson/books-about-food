@@ -26,6 +26,20 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+.cookbook-quiz header a {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+.cookbook-quiz header a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
 .cookbook-quiz h1,
 .cookbook-quiz h2 {
   font-weight: 400;
