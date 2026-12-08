@@ -1,3 +1,9 @@
+body:has(.cookbook-quiz) {
+  min-height: 100svh;
+}
+html:has(.cookbook-quiz .quiz-home) {
+  background: #000;
+}
 .cookbook-quiz {
   --ink: #1d1d1b;
   --paper: #f0eeeb;
