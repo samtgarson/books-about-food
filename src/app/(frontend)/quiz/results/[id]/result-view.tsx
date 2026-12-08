@@ -2,13 +2,32 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import {
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 import { quizRegions } from 'src/core/quiz-regions'
 import { QuizLogo } from '../../quiz-logo'
 import type { QuizResult } from '../../scoring'
 import { QuizShare } from './share'
 
 const short = (name: string) => name.replace(/^The /, '')
+
+function slideToMix(event: MouseEvent<HTMLAnchorElement>) {
+  const mix = document.getElementById('pmix')
+  if (!mix) return
+  event.preventDefault()
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  mix.scrollIntoView({
+    behavior: motion.matches ? 'auto' : 'smooth',
+    block: 'start'
+  })
+  mix.focus({ preventScroll: true })
+  history.replaceState(history.state, '', '#pmix')
+}
 
 function Cover({ book }: { book: QuizResult['shelf'][number] }) {
   return (
@@ -72,7 +91,10 @@ export function ResultView({
             <a
               href="#pmix"
               style={{ textDecorationColor: main.col }}
-              onClick={() => setSelected(main)}
+              onClick={(event) => {
+                setSelected(main)
+                slideToMix(event)
+              }}
             >
               {short(main.name)}
             </a>
@@ -80,13 +102,16 @@ export function ResultView({
             <a
               href="#pmix"
               style={{ textDecorationColor: second.col }}
-              onClick={() => setSelected(second)}
+              onClick={(event) => {
+                setSelected(second)
+                slideToMix(event)
+              }}
             >
               {short(second.name)}
             </a>
             .
           </p>
-          <a className="amore" href="#pmix">
+          <a className="amore" href="#pmix" onClick={slideToMix}>
             Read more about the archetypes
           </a>
           <QuizShare result={result} />
