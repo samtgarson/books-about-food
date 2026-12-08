@@ -1,11 +1,83 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  type CSSProperties,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
 import type { QuizRegion } from 'src/core/quiz-regions'
 import { submitQuiz } from './actions'
 import questions from './questions.json'
-import { QuizLogo } from './quiz-logo'
-import { QuizOrb } from './quiz-orb'
+import { QuizOrbRoam } from './quiz-orb'
+
+const loadingTime = 6000
+const messageFade = 220
+
+function loadingMessages(region: QuizRegion | null | undefined) {
+  const shelf =
+    region === 'AU'
+      ? 'Australian bestsellers'
+      : region
+        ? `${region} bestsellers`
+        : 'cookbooks from our catalogue'
+  return [
+    'Weighing up your answers',
+    'Crunching the numbers',
+    `Matching you with ${shelf}`,
+    'Pulling your shelf together'
+  ]
+}
+
+function QuizLoading({
+  region,
+  title
+}: {
+  region: QuizRegion | null | undefined
+  title: RefObject<HTMLHeadingElement | null>
+}) {
+  const [messages] = useState(() => loadingMessages(region))
+  const [step, setStep] = useState(0)
+  const [leaving, setLeaving] = useState(false)
+
+  useEffect(() => {
+    const per = loadingTime / messages.length
+    const timers = messages.slice(1).flatMap((_, i) => [
+      setTimeout(() => setLeaving(true), per * (i + 1) - messageFade),
+      setTimeout(() => {
+        setStep(i + 1)
+        setLeaving(false)
+      }, per * (i + 1))
+    ])
+    return () => timers.forEach(clearTimeout)
+  }, [messages])
+
+  return (
+    <section className="quiz-home pad" aria-busy="true">
+      <QuizOrbRoam />
+      <div className="quiz-home-content quiz-loading quiz-stagger">
+        <p className="label">Hold tight</p>
+        <h1 ref={title} tabIndex={-1} role="status">
+          <span
+            key={step}
+            className={
+              leaving ? 'quiz-loading-message out' : 'quiz-loading-message'
+            }
+          >
+            {messages[step]}
+          </span>
+        </h1>
+        <div
+          className="quiz-loading-bar"
+          aria-hidden="true"
+          style={{ '--quiz-loading-time': `${loadingTime}ms` } as CSSProperties}
+        />
+      </div>
+    </section>
+  )
+}
 
 export function QuizQuestions({
   regions
@@ -19,6 +91,7 @@ export function QuizQuestions({
   const [failed, setFailed] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const submitting = useRef(false)
+  const router = useRouter()
   const question = questions[index]
   const last = index === questions.length - 1
 
@@ -42,13 +115,12 @@ export function QuizQuestions({
     setBusy(true)
 
     try {
-      const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
       const [path] = await Promise.all([
         submitQuiz({ picks, region: region ?? undefined }),
-        new Promise((resolve) => setTimeout(resolve, motion.matches ? 0 : 1400))
+        new Promise((resolve) => setTimeout(resolve, loadingTime))
       ])
       if (path) {
-        window.location.assign(path)
+        router.push(path)
         return
       }
     } catch {
@@ -63,7 +135,7 @@ export function QuizQuestions({
   if (region === undefined)
     return (
       <section className="quiz-home pad">
-        <QuizOrb />
+        <QuizOrbRoam />
         <div className="quiz-home-content quiz-stagger">
           <h1>What kind of cookbook are you?</h1>
           <p>
@@ -91,19 +163,7 @@ export function QuizQuestions({
       </section>
     )
 
-  if (busy)
-    return (
-      <section className="quiz-home pad" aria-busy="true">
-        <div className="quiz-home-content quiz-loading quiz-stagger">
-          <QuizLogo size={120} className="quiz-loading-logo" />
-          <p className="label">Hold tight</p>
-          <h1 ref={title} tabIndex={-1} role="status">
-            Pulling your shelf together
-          </h1>
-          <div className="quiz-loading-bar" aria-hidden="true" />
-        </div>
-      </section>
-    )
+  if (busy) return <QuizLoading region={region} title={title} />
 
   return (
     <>

@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { quizRegions } from 'src/core/quiz-regions'
 import { QuizLogo } from '../../quiz-logo'
+import { useQuizOrbDock } from '../../quiz-orb'
 import type { QuizResult } from '../../scoring'
 import { QuizShare } from './share'
 
@@ -54,6 +55,8 @@ export function ResultView({
   )?.label
   const [selected, setSelected] = useState(main)
   const resultRef = useRef<HTMLDivElement>(null)
+  const logoRef = useRef<HTMLSpanElement>(null)
+  useQuizOrbDock(logoRef)
   useEffect(() => {
     const groups =
       resultRef.current?.querySelectorAll<HTMLElement>('[data-quiz-reveal]')
@@ -81,7 +84,7 @@ export function ResultView({
     <div ref={resultRef}>
       <section className="hero solo pad">
         <div className="quiz-stagger">
-          <QuizLogo size={56} className="mini" />
+          <QuizLogo size={56} className="mini" ref={logoRef} />
           <p className="label">Cookbook personality</p>
           <h1 id="rname">{result.headline}</h1>
           <p className="sub">{main.line}</p>

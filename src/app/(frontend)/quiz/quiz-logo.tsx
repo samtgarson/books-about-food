@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { type CSSProperties, useEffect, useRef } from 'react'
+import { type CSSProperties, type Ref, useEffect, useRef } from 'react'
 
 const texturePath = '/quiz/baf-sphere-texture.png'
 const fieldOfView = 26
@@ -12,10 +12,12 @@ const maxSpeed = 40
 
 export function QuizLogo({
   size,
-  className = ''
+  className = '',
+  ref
 }: {
   size: number
   className?: string
+  ref?: Ref<HTMLSpanElement>
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -194,6 +196,7 @@ export function QuizLogo({
 
   return (
     <span
+      ref={ref}
       className={`quiz-logo ${className}`}
       style={{ '--quiz-logo-size': `${size}px` } as CSSProperties}
       role="img"
