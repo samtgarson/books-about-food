@@ -10,11 +10,9 @@ const messages = {
   error: 'We could not save your entry. Try again.'
 }
 
-function prizeText(region: QuizRegion | undefined) {
+function drawTitle(region: QuizRegion | undefined) {
   const prize = quizRegions.find(({ value }) => value === region)?.prize
-  return prize
-    ? `a ${prize} gift card`
-    : 'a gift card worth £30, US$30, or A$30, based on where you live'
+  return prize ? `Win a ${prize} cookbook voucher` : 'Win a cookbook voucher'
 }
 
 export function DrawForm({
@@ -37,7 +35,7 @@ export function DrawForm({
       data-quiz-reveal
       aria-labelledby="quiz-draw-title"
     >
-      <h2 id="quiz-draw-title">Sign up for a chance to win</h2>
+      <h2 id="quiz-draw-title">{drawTitle(region)}</h2>
       {status === 'entered' ? (
         <p className="draw-intro" role="status">
           You’re in the draw. Good luck!
@@ -45,7 +43,7 @@ export function DrawForm({
       ) : (
         <>
           <p className="draw-intro">
-            Sign up for a chance to win {prizeText(region)}.
+            Leave your email to enter. We’ll pick a winner on 8 January.
           </p>
           <form action={submit}>
             <label>
