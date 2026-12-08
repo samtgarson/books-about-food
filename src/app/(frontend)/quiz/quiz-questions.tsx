@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { QuizRegion } from 'src/core/quiz-regions'
 import { submitQuiz } from './actions'
 import questions from './questions.json'
+import { QuizLogo } from './quiz-logo'
 import { QuizOrb } from './quiz-orb'
 
 export function QuizQuestions({
@@ -94,8 +95,8 @@ export function QuizQuestions({
   if (busy)
     return (
       <section className="quiz-home pad" aria-busy="true">
-        <QuizOrb />
         <div className="quiz-home-content quiz-loading quiz-stagger">
+          <QuizLogo size={120} className="quiz-loading-logo" />
           <p className="label">Hold tight</p>
           <h1 ref={title} tabIndex={-1} role="status">
             Pulling your shelf together

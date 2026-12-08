@@ -834,6 +834,9 @@
 .cookbook-quiz .quiz-loading {
   gap: 12px;
 }
+.cookbook-quiz .quiz-loading-logo {
+  margin-bottom: 12px;
+}
 .cookbook-quiz .quiz-loading .label {
   color: rgb(255 255 255 / 55%);
 }
