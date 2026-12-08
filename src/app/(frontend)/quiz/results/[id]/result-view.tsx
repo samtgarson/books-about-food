@@ -232,10 +232,10 @@ export function ResultView({
       {draw}
       <div className="strip" data-quiz-reveal>
         <Link href="/quiz">
-          Take the quiz <span aria-hidden="true">↺</span>
+          Take the quiz again <span aria-hidden="true">↺</span>
         </Link>
         <Link href="/">
-          Books About Food <span aria-hidden="true">↗</span>
+          Visit Books About Food <span aria-hidden="true">↗</span>
         </Link>
       </div>
     </div>
