@@ -63,7 +63,8 @@ html:has(.cookbook-quiz .quiz-home) {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
-.cookbook-quiz h1[tabindex]:focus {
+.cookbook-quiz h1[tabindex]:focus,
+.cookbook-quiz section[tabindex='-1']:focus {
   outline: none;
 }
 .cookbook-quiz .quiz-home {
