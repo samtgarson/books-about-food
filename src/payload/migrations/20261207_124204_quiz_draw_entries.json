@@ -810,102 +810,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "payload.books_quiz_regions": {
-      "name": "books_quiz_regions",
-      "schema": "payload",
-      "columns": {
-        "order": {
-          "name": "order",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "value": {
-          "name": "value",
-          "type": "enum_books_quiz_regions",
-          "typeSchema": "payload",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        }
-      },
-      "indexes": {
-        "books_quiz_regions_order_idx": {
-          "name": "books_quiz_regions_order_idx",
-          "columns": [
-            {
-              "expression": "order",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "books_quiz_regions_parent_idx": {
-          "name": "books_quiz_regions_parent_idx",
-          "columns": [
-            {
-              "expression": "parent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "books_quiz_regions_value_idx": {
-          "name": "books_quiz_regions_value_idx",
-          "columns": [
-            {
-              "expression": "value",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "books_quiz_regions_parent_fk": {
-          "name": "books_quiz_regions_parent_fk",
-          "tableFrom": "books_quiz_regions",
-          "tableTo": "books",
-          "schemaTo": "payload",
-          "columnsFrom": ["parent_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "payload.books_palette": {
       "name": "books_palette",
       "schema": "payload",
@@ -7044,11 +6948,6 @@
       "schema": "payload",
       "values": ["admin", "user", "waitlist"]
     },
-    "payload.enum_books_quiz_regions": {
-      "name": "enum_books_quiz_regions",
-      "schema": "payload",
-      "values": ["UK", "US", "AU"]
-    },
     "payload.enum_books_contributions_tag": {
       "name": "enum_books_contributions_tag",
       "schema": "payload",
@@ -7159,6 +7058,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "b684aab7-0f5e-48dc-8476-fb3268adb494",
+  "id": "923ff6f8-c192-4c1b-be63-7bc2bc3273fb",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }
