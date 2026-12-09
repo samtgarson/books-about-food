@@ -1,0 +1,1067 @@
+body:has(.cookbook-quiz) {
+  min-height: 100svh;
+}
+html:has(.cookbook-quiz .quiz-home) {
+  background: #000;
+}
+.cookbook-quiz {
+  --ink: #1d1d1b;
+  --paper: #f0eeeb;
+  --stone: #ddd8d1;
+  --grey: #6e6a64;
+  --line: rgb(29 29 27 / 25%);
+  position: relative;
+  z-index: 1;
+  min-height: 100svh;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.5 var(--font-graphik),
+    system-ui,
+    sans-serif;
+}
+.cookbook-quiz header {
+  background: var(--ink);
+  color: #fff;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.cookbook-quiz header a {
+  flex: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+.cookbook-quiz header a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.cookbook-quiz h1,
+.cookbook-quiz h2 {
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.cookbook-quiz button {
+  cursor: pointer;
+}
+.cookbook-quiz button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.cookbook-quiz :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.cookbook-quiz h1[tabindex]:focus,
+.cookbook-quiz section[tabindex='-1']:focus {
+  outline: none;
+}
+.cookbook-quiz .quiz-home {
+  background: #000;
+  color: #fff;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding-block: 48px;
+  gap: 16px;
+}
+.cookbook-quiz .quiz-home h1 {
+  font-size: clamp(30px, 8vw, 50px);
+}
+.cookbook-quiz .quiz-home p {
+  max-width: 30em;
+  color: rgb(255 255 255 / 70%);
+}
+.cookbook-quiz .quiz-logo {
+  width: var(--quiz-logo-size);
+  height: var(--quiz-logo-size);
+  position: relative;
+  display: block;
+}
+.cookbook-quiz .quiz-logo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.cookbook-quiz .quiz-logo:has(canvas:not([hidden])) img {
+  visibility: hidden;
+}
+.cookbook-quiz .quiz-logo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.cookbook-quiz .quiz-logo canvas:active {
+  cursor: grabbing;
+}
+.cookbook-quiz .mini {
+  margin-bottom: 22px;
+}
+.cookbook-quiz .quiz-loading-message {
+  display: inline-block;
+}
+.cookbook-quiz .quiz-share {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(calc(100% - 24px), 660px);
+  max-height: calc(100svh - 24px);
+  overflow: auto;
+  padding: 20px;
+  border: 0;
+  border-radius: 24px;
+  background: #141413;
+  color: #fff;
+}
+.cookbook-quiz .quiz-share::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+.cookbook-quiz .quiz-share .x {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+}
+.cookbook-quiz .quiz-share .sheet-note {
+  overflow-wrap: anywhere;
+}
+.cookbook-quiz:has(dialog[open]) {
+  overscroll-behavior: contain;
+}
+
+.cookbook-quiz .label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 18px;
+  margin: 0;
+}
+.cookbook-quiz .pad {
+  padding-left: max(20px, calc((100% - 720px) / 2));
+  padding-right: max(20px, calc((100% - 720px) / 2));
+}
+.cookbook-quiz .submit {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  background: var(--ink);
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 18px 24px;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+.cookbook-quiz .submit:hover {
+  background: #000;
+}
+.cookbook-quiz .hero {
+  background: var(--ink);
+  color: #fff;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
+  min-height: 480px;
+  padding-block: 48px;
+}
+.cookbook-quiz .hero h1 {
+  font-size: clamp(32.5px, 8.1vw, 50.5px);
+  line-height: 1.12;
+  margin: 0 0 16px;
+}
+.cookbook-quiz #rname {
+  font-size: clamp(25px, 6.66vw, 39.5px);
+  line-height: 1.18;
+  margin-top: 10px;
+}
+.cookbook-quiz .alabel {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+.cookbook-quiz .hero p.sub {
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 34em;
+  margin: 0;
+}
+.cookbook-quiz .asent {
+  font-size: clamp(19px, 4.6vw, 24px);
+  line-height: 1.5;
+  margin: 10px 0 0;
+  color: #fff;
+  max-width: 30em;
+}
+.cookbook-quiz .amore {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.75);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.cookbook-quiz .amore:hover {
+  color: #fff;
+}
+.cookbook-quiz .amore:focus-visible {
+  outline: 2px solid #ecd16f;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.cookbook-quiz .cta {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 28px;
+}
+.cookbook-quiz .cta button {
+  border-radius: 999px;
+  min-height: 58px;
+  padding: 0 20px;
+  font-size: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #fff;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.cookbook-quiz .cta button:hover {
+  background: #ecd16f;
+  border-color: #ecd16f;
+  color: #000;
+}
+.cookbook-quiz .sharebtn {
+  margin-top: 28px;
+  width: 100%;
+  max-width: 420px;
+  background: #fff;
+  color: #000;
+  border: 0;
+  border-radius: 999px;
+  min-height: 58px;
+  padding: 0 24px;
+  font-size: 17px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.cookbook-quiz .sharebtn:hover {
+  background: #ecd16f;
+}
+.cookbook-quiz .sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.cookbook-quiz .sheet-head h2 {
+  font-size: 20px;
+}
+.cookbook-quiz .sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+.cookbook-quiz .sheet-actions .go {
+  grid-column: 1/-1;
+  background: #ecd16f;
+  color: #000;
+  border: 0;
+  border-radius: 999px;
+  min-height: 50px;
+  font-size: 15.5px;
+}
+.cookbook-quiz .sheet-actions .ghost {
+  background: none;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  min-height: 44px;
+  font-size: 13.5px;
+}
+.cookbook-quiz .sheet-note {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 10px 0 0;
+  min-height: 18px;
+}
+.cookbook-quiz .panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cookbook-quiz .panel {
+  padding-top: clamp(32px, 7vw, 48px);
+  padding-bottom: clamp(36px, 8vw, 56px);
+}
+.cookbook-quiz .panel + .panel {
+  background: var(--stone);
+  border-top: 1px solid var(--line);
+}
+.cookbook-quiz .panel h2 {
+  font-size: clamp(23.5px, 6.3vw, 32.5px);
+  margin-bottom: 16px;
+}
+.cookbook-quiz .question-nav {
+  background: none;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14.5px;
+  line-height: 24px;
+  text-decoration: none;
+  display: inline-block;
+}
+.cookbook-quiz .question-nav.next {
+  margin-left: auto;
+  background: var(--ink);
+  color: var(--paper);
+}
+.cookbook-quiz .qtop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 32px;
+}
+.cookbook-quiz .bar {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  min-width: 120px;
+}
+.cookbook-quiz .bar i {
+  flex: 1;
+  height: 3px;
+  background: var(--line);
+  position: relative;
+  overflow: hidden;
+}
+.cookbook-quiz .bar i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+.cookbook-quiz .bar i.done::after {
+  transform: none;
+}
+.cookbook-quiz .submit {
+  margin-bottom: 12px;
+}
+.cookbook-quiz .quiz-question-body {
+  display: contents;
+  --quiz-delay: 65ms;
+}
+.cookbook-quiz .qtext {
+  font-size: clamp(23.5px, 6.3vw, 36px);
+  margin: clamp(24px, 6vw, 40px) 0 clamp(20px, 5vw, 32px);
+}
+.cookbook-quiz .answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 24px;
+}
+.cookbook-quiz .ans {
+  background: #fff;
+  border: 0;
+  border-radius: 22px;
+  min-height: 60px;
+  padding: 14px 22px 14px 18px;
+  font-size: clamp(15.5px, 3.96vw, 18px);
+  line-height: 1.35;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.cookbook-quiz .ans .n {
+  color: var(--grey);
+  font-variant-numeric: tabular-nums;
+}
+.cookbook-quiz .ans.picked {
+  background: var(--ink);
+  color: #fff;
+}
+.cookbook-quiz .ans.picked .n {
+  color: rgba(255, 255, 255, 0.6);
+}
+/* Touch screens keep :hover on the last tapped spot, which would carry over
+   to whatever sits there on the next question. */
+@media (hover: hover) {
+  .cookbook-quiz .question-nav:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .cookbook-quiz .ans:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .cookbook-quiz .ans:hover .n {
+    color: rgba(255, 255, 255, 0.6);
+  }
+}
+.cookbook-quiz .qfoot {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-block: 8px 40px;
+}
+.cookbook-quiz .who {
+  font-size: 16px;
+  max-width: 34em;
+  margin: 0 0 28px;
+}
+.cookbook-quiz .strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.cookbook-quiz .strip > * {
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--line);
+  min-height: 90px;
+  padding: 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  text-align: left;
+  text-decoration: none;
+}
+.cookbook-quiz .strip > *:last-child {
+  background: var(--ink);
+  color: #fff;
+  border-right: 0;
+}
+.cookbook-quiz .strip > *:hover {
+  background: var(--stone);
+}
+.cookbook-quiz .strip > *:last-child:hover {
+  background: #000;
+}
+.cookbook-quiz .strip .arr {
+  font-size: 14.5px;
+}
+.cookbook-quiz .hero.solo {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  padding-top: clamp(32px, 8vw, 56px);
+  padding-bottom: clamp(36px, 8vw, 60px);
+}
+.cookbook-quiz .list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.cookbook-quiz .list li {
+  border-bottom: 1px solid var(--line);
+}
+.cookbook-quiz .list li:last-child {
+  border-bottom: 0;
+}
+.cookbook-quiz .list li > a {
+  display: grid;
+  grid-template-columns: 1.6em 84px minmax(0, 1fr);
+  gap: 0;
+  align-items: center;
+  padding: 16px 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 4px;
+}
+.cookbook-quiz .list li > a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+.cookbook-quiz .list .arr {
+  position: relative;
+  left: 0;
+  top: 0;
+  font-weight: 400;
+  color: var(--grey);
+  transition:
+    color 0.15s,
+    left 0.15s,
+    top 0.15s;
+}
+.cookbook-quiz .list li > a:hover .arr {
+  color: var(--ink);
+  left: 2px;
+  top: -2px;
+}
+.cookbook-quiz .list .thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cookbook-quiz .list .rk {
+  color: var(--grey);
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+}
+.cookbook-quiz .list .thumb {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 3/4;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.18),
+    0 6px 12px -6px rgba(0, 0, 0, 0.35);
+}
+.cookbook-quiz .list .meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+  padding-left: 24px;
+}
+.cookbook-quiz .list .meta strong {
+  font-weight: 500;
+  font-size: 14.5px;
+  line-height: 1.2;
+  margin-bottom: 3px;
+  color: #000;
+}
+.cookbook-quiz .list .meta span {
+  font-size: 12.5px;
+  color: var(--grey);
+}
+.cookbook-quiz .list .meta .star {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.cookbook-quiz .mixbar {
+  display: flex;
+  align-items: flex-end;
+  height: 40px;
+  gap: 3px;
+}
+.cookbook-quiz .mixbar button {
+  flex-basis: 0;
+  min-width: 16px;
+  height: 26px;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: height 0.18s ease;
+}
+.cookbook-quiz .mixbar button.on {
+  height: 40px;
+}
+.cookbook-quiz .mixdesc {
+  position: relative;
+  background: #fff;
+  border-radius: 4px;
+  padding: 18px 20px 16px;
+  margin-top: 12px;
+}
+.cookbook-quiz .mixdesc .mh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  margin: 0 0 10px;
+}
+.cookbook-quiz .mixdesc .mh .sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex: none;
+}
+.cookbook-quiz .mixdesc .mh .pc {
+  margin-left: auto;
+  color: var(--grey);
+  font-variant-numeric: tabular-nums;
+}
+.cookbook-quiz .mixdesc p {
+  margin: 0 0 8px;
+}
+.cookbook-quiz .mixdesc .l {
+  font-size: 18px;
+  line-height: 1.35;
+}
+.cookbook-quiz .mixdesc .d {
+  color: var(--grey);
+  font-size: 13.5px;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .cookbook-quiz .list li > a {
+    grid-template-columns: 1.3em 72px minmax(0, 1fr);
+    gap: 0;
+  }
+  .cookbook-quiz .list .meta {
+    padding-left: 18px;
+  }
+  .cookbook-quiz .strip > * {
+    padding: 0 20px;
+    min-height: 72px;
+  }
+}
+.cookbook-quiz .herocovers {
+  display: none;
+}
+.cookbook-quiz .herocovers .thumb {
+  position: relative;
+}
+@media (min-width: 900px) and (min-height: 640px) {
+  .cookbook-quiz .quiz-question {
+    min-height: calc(100svh - 44px);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 40px;
+  }
+  .cookbook-quiz .quiz-question .qtext {
+    margin-top: auto;
+    padding-top: 32px;
+  }
+  .cookbook-quiz .quiz-question .qfoot {
+    margin-bottom: auto;
+    padding-bottom: 16px;
+  }
+  .cookbook-quiz .quiz-question .submit {
+    margin-bottom: 12px;
+    margin-top: 4px;
+  }
+}
+@media (min-width: 1024px) {
+  .cookbook-quiz :is(.hero, .panel, .quiz-draw).pad {
+    padding-left: max(40px, calc((100% - 1040px) / 2));
+    padding-right: max(40px, calc((100% - 1040px) / 2));
+  }
+  .cookbook-quiz .hero.solo {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 72px;
+    min-height: calc(100svh - 120px);
+    padding-block: 72px;
+  }
+  .cookbook-quiz .herocovers {
+    display: block;
+    position: relative;
+    aspect-ratio: 1;
+    max-width: 440px;
+    width: 100%;
+    justify-self: end;
+  }
+  .cookbook-quiz .herocovers .thumb {
+    position: absolute;
+    overflow: hidden;
+    width: 54%;
+    aspect-ratio: 3/4;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.35),
+      0 24px 48px -16px rgba(0, 0, 0, 0.7);
+  }
+  .cookbook-quiz .herocovers .thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cookbook-quiz .herocovers .thumb:first-child {
+    left: 0;
+    top: 4%;
+    z-index: 2;
+    transform: rotate(-4deg);
+  }
+  .cookbook-quiz .herocovers .thumb:nth-child(2) {
+    right: 0;
+    bottom: 4%;
+    transform: rotate(5deg);
+  }
+  .cookbook-quiz .panel h2 {
+    margin-bottom: 12px;
+  }
+  .cookbook-quiz .list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 44px 28px;
+    border-top: 0;
+    margin-top: 8px;
+  }
+  .cookbook-quiz .list li {
+    border-bottom: 0;
+  }
+  .cookbook-quiz .list li > a {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+  }
+  .cookbook-quiz .list .thumb {
+    order: 0;
+    width: 86%;
+  }
+  .cookbook-quiz .list .rk {
+    order: 1;
+    margin-top: 16px;
+    font-size: 12px;
+  }
+  .cookbook-quiz .list .meta {
+    order: 2;
+    padding-left: 0;
+    margin-top: 2px;
+  }
+  .cookbook-quiz .list .meta .star {
+    white-space: normal;
+  }
+  .cookbook-quiz .quiz-draw {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 72px;
+    align-items: start;
+    padding-block: 64px;
+  }
+  .cookbook-quiz .quiz-draw form {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    max-width: none;
+    margin-top: 0;
+  }
+  .cookbook-quiz .quiz-draw .draw-intro {
+    max-width: 30em;
+  }
+  .cookbook-quiz .mixbar {
+    height: 48px;
+  }
+  .cookbook-quiz .mixbar button {
+    height: 32px;
+  }
+  .cookbook-quiz .mixbar button.on {
+    height: 48px;
+  }
+}
+
+.cookbook-quiz .quiz-draw {
+  background: var(--ink);
+  color: #fff;
+  padding-block: clamp(32px, 7vw, 56px);
+}
+.cookbook-quiz .quiz-draw h2 {
+  font-size: clamp(24px, 6vw, 32px);
+  margin-bottom: 12px;
+}
+.cookbook-quiz .draw-intro {
+  margin-top: 8px;
+}
+.cookbook-quiz .quiz-draw form {
+  display: grid;
+  gap: 14px;
+  max-width: 440px;
+  margin-top: 24px;
+}
+.cookbook-quiz .quiz-draw label {
+  display: grid;
+  gap: 6px;
+}
+.cookbook-quiz .quiz-draw input {
+  pointer-events: auto;
+}
+.cookbook-quiz .quiz-draw input[type='email'],
+.cookbook-quiz .quiz-draw select {
+  background: #fff;
+  color: var(--ink);
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+.cookbook-quiz .draw-terms {
+  color: rgb(255 255 255 / 72%);
+  font-size: 13px;
+}
+.cookbook-quiz .quiz-draw button {
+  justify-self: start;
+  border-radius: 999px;
+  padding: 10px 20px;
+  background: #ecd16f;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.cookbook-quiz .quiz-home-content {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 720px);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  pointer-events: none;
+}
+.cookbook-quiz .quiz-home-content :is(h1, p) {
+  text-shadow:
+    0 1px 3px #000,
+    0 0 16px #000;
+}
+.cookbook-quiz .quiz-home-content button {
+  pointer-events: auto;
+}
+.cookbook-quiz .quiz-orb {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: clamp(80px, 24vw, 152px);
+  aspect-ratio: 1;
+  z-index: 3;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transform: translate3d(calc(50vw - 50%), 20px, 0);
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.cookbook-quiz .quiz-orb:active {
+  cursor: grabbing;
+}
+.cookbook-quiz .quiz-orb .quiz-logo {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cookbook-quiz .quiz-loading {
+  gap: 12px;
+}
+.cookbook-quiz .quiz-loading .label {
+  color: rgb(255 255 255 / 55%);
+}
+.cookbook-quiz .quiz-loading h1 {
+  font-size: clamp(24px, 6vw, 38px);
+  line-height: 1.15;
+}
+.cookbook-quiz .quiz-loading-bar {
+  position: relative;
+  width: min(100%, 260px);
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 14%);
+}
+.cookbook-quiz .quiz-loading-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ecd16f;
+}
+
+.cookbook-quiz .asent a {
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+  text-decoration-skip-ink: none;
+}
+.cookbook-quiz #pmix {
+  scroll-margin-top: 24px;
+}
+
+.cookbook-quiz .share-formats {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 14px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+}
+.cookbook-quiz .share-formats button {
+  min-width: 84px;
+  min-height: 32px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: none;
+  color: rgb(255 255 255 / 70%);
+  font-size: 13px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.cookbook-quiz .share-formats button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+.cookbook-quiz .share-previews {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cookbook-quiz .share-preview {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  align-content: start;
+  padding: 8px;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 12px;
+  color: #fff;
+  font-size: 13px;
+}
+.cookbook-quiz .share-preview:has(input:checked) {
+  border-color: #ecd16f;
+}
+.cookbook-quiz .share-preview:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.cookbook-quiz .share-preview:has(input:disabled) {
+  cursor: wait;
+  opacity: 0.6;
+}
+.cookbook-quiz .share-preview img {
+  -webkit-touch-callout: default;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(52svh, 440px);
+  border-radius: 6px;
+}
+.cookbook-quiz .share-preview label {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.cookbook-quiz .share-placeholder {
+  --share-ratio: 9 / 16;
+  width: min(100%, min(52svh, 440px) * var(--share-ratio));
+  aspect-ratio: var(--share-ratio);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 12%);
+}
+.cookbook-quiz .share-preview[data-format='Post'] .share-placeholder {
+  --share-ratio: 4 / 5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cookbook-quiz :is(.quiz-stagger, [data-quiz-reveal='visible']) > * {
+    --quiz-step: 0;
+    animation: quiz-enter 480ms cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+    animation-delay: calc(var(--quiz-delay, 0ms) + var(--quiz-step, 0) * 65ms);
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(2) {
+    --quiz-step: 1;
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(3) {
+    --quiz-step: 2;
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(4) {
+    --quiz-step: 3;
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(5) {
+    --quiz-step: 4;
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(6) {
+    --quiz-step: 5;
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(7) {
+    --quiz-step: 6;
+  }
+  .cookbook-quiz
+    :is(.quiz-stagger, [data-quiz-reveal='visible'])
+    > :nth-child(n + 8) {
+    --quiz-step: 7;
+  }
+  .cookbook-quiz .cta,
+  .cookbook-quiz .answers {
+    --quiz-delay: 140ms;
+  }
+  .cookbook-quiz [data-quiz-reveal='waiting']:not(:focus-within) > * {
+    opacity: 0;
+  }
+  .cookbook-quiz .quiz-loading-bar::after {
+    transform-origin: left;
+    animation: quiz-loading-progress var(--quiz-loading-time, 6000ms)
+      cubic-bezier(0.45, 0, 0.35, 1) both;
+  }
+  .cookbook-quiz .quiz-loading-message {
+    animation: quiz-message-in 360ms cubic-bezier(0.16, 0.84, 0.3, 1) backwards;
+  }
+  .cookbook-quiz .quiz-loading-message.out {
+    transition:
+      opacity 200ms ease-in,
+      translate 200ms ease-in;
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+@keyframes quiz-enter {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes quiz-message-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes quiz-loading-progress {
+  from {
+    transform: scaleX(0);
+  }
+}

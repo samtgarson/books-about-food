@@ -20,7 +20,7 @@ env:
 jobs:
   test:
     name: "Run E2E tests"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.57 has no Chromium build for Ubuntu 26.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4

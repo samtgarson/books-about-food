@@ -7,22 +7,22 @@
  */
 
 import type {} from '@payloadcms/db-postgres'
+import { relations, sql } from '@payloadcms/db-postgres/drizzle'
 import {
-  pgSchema,
-  index,
-  uniqueIndex,
-  foreignKey,
-  integer,
-  uuid,
-  varchar,
   boolean,
-  timestamp,
+  foreignKey,
+  index,
+  integer,
   jsonb,
   numeric,
+  pgSchema,
   serial,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
   type AnyPgColumn
 } from '@payloadcms/db-postgres/drizzle/pg-core'
-import { sql, relations } from '@payloadcms/db-postgres/drizzle'
 export const db_schema = pgSchema('payload')
 export const enum_users_role = db_schema.enum('enum_users_role', [
   'admin',
@@ -72,6 +72,10 @@ export const enum_memberships_role = db_schema.enum('enum_memberships_role', [
 export const enum_publisher_invitations_role = db_schema.enum(
   'enum_publisher_invitations_role',
   ['admin', 'member']
+)
+export const enum_quiz_results_draw_country = db_schema.enum(
+  'enum_quiz_results_draw_country',
+  ['UK', 'US', 'AU']
 )
 export const enum_search_results_type = db_schema.enum(
   'enum_search_results_type',
@@ -1168,6 +1172,40 @@ export const publishers_rels = db_schema.table(
   ]
 )
 
+export const quiz_results = db_schema.table(
+  'quiz_results',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    snapshot: jsonb('snapshot').notNull(),
+    drawEmail: varchar('draw_email'),
+    drawCountry: enum_quiz_results_draw_country('draw_country'),
+    drawEnteredAt: timestamp('draw_entered_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3
+    }),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3
+    })
+      .defaultNow()
+      .notNull()
+  },
+  (columns) => [
+    uniqueIndex('quiz_results_draw_email_idx').on(columns.drawEmail),
+    index('quiz_results_updated_at_idx').on(columns.updatedAt),
+    index('quiz_results_created_at_idx').on(columns.createdAt)
+  ]
+)
+
 export const search_results = db_schema.table(
   'search_results',
   {
@@ -2163,6 +2201,7 @@ export const relations_publishers = relations(publishers, ({ one, many }) => ({
     relationName: '_rels'
   })
 }))
+export const relations_quiz_results = relations(quiz_results, () => ({}))
 export const relations_search_results_rels = relations(
   search_results_rels,
   ({ one }) => ({
@@ -2426,6 +2465,7 @@ type DatabaseSchema = {
   enum_collections_status: typeof enum_collections_status
   enum_memberships_role: typeof enum_memberships_role
   enum_publisher_invitations_role: typeof enum_publisher_invitations_role
+  enum_quiz_results_draw_country: typeof enum_quiz_results_draw_country
   enum_search_results_type: typeof enum_search_results_type
   enum_exports_format: typeof enum_exports_format
   enum_exports_sort_order: typeof enum_exports_sort_order
@@ -2465,6 +2505,7 @@ type DatabaseSchema = {
   publisher_invitations: typeof publisher_invitations
   publishers: typeof publishers
   publishers_rels: typeof publishers_rels
+  quiz_results: typeof quiz_results
   search_results: typeof search_results
   search_results_rels: typeof search_results_rels
   tag_groups: typeof tag_groups
@@ -2510,6 +2551,7 @@ type DatabaseSchema = {
   relations_publisher_invitations: typeof relations_publisher_invitations
   relations_publishers_rels: typeof relations_publishers_rels
   relations_publishers: typeof relations_publishers
+  relations_quiz_results: typeof relations_quiz_results
   relations_search_results_rels: typeof relations_search_results_rels
   relations_search_results: typeof relations_search_results
   relations_tag_groups: typeof relations_tag_groups

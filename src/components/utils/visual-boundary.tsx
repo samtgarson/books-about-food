@@ -15,10 +15,13 @@ export function VisualBoundaryProvider({ children }: { children: ReactNode }) {
 
   return (
     <VisualBoundaryContext.Provider value={{ ref }}>
+      {/* Fixed, so it marks the visible screen without ever adding to the
+          page's height (iOS reports scroll positions past the end while
+          bouncing, which made an absolutely placed box stretch the page). */}
       <div
         data-visual-boundary
         ref={setRef}
-        className="absolute z-0"
+        className="pointer-events-none fixed z-0"
         aria-hidden
         style={{
           top: `${viewport.offsetTop}px`,
