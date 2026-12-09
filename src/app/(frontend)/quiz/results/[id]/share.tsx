@@ -11,6 +11,36 @@ const formats: { value: ShareFormat; label: string }[] = [
   { value: 'Post', label: 'Post' }
 ]
 
+async function writeClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function copyWithSelection(text: string) {
+  const field = document.createElement('textarea')
+  field.value = text
+  field.readOnly = true
+  field.style.position = 'fixed'
+  field.style.opacity = '0'
+  // Inside an open modal dialog only the dialog is interactive, so the
+  // field has to live there for the selection to work.
+  const host = document.querySelector('dialog[open]') ?? document.body
+  host.append(field)
+  field.select()
+  field.setSelectionRange(0, text.length)
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    field.remove()
+  }
+}
+
 export function QuizShare({ result }: { result: QuizResult }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [started, setStarted] = useState(false)
@@ -19,6 +49,10 @@ export function QuizShare({ result }: { result: QuizResult }) {
   const format = shareOptions[selected].format
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef<number>(undefined)
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
 
   useEffect(() => {
     if (!started) return
@@ -45,11 +79,14 @@ export function QuizShare({ result }: { result: QuizResult }) {
 
   async function copyLink() {
     const url = window.location.href.split('#')[0]
-    try {
-      await navigator.clipboard.writeText(url)
+    const ok = (await writeClipboard(url)) || copyWithSelection(url)
+    if (ok) {
+      setCopied(true)
+      window.clearTimeout(copiedTimer.current)
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2500)
       setMessage('Link copied. Anyone with the link can see this result.')
-    } catch {
-      setMessage(url)
+    } else {
+      setMessage(`Copy this link: ${url}`)
     }
   }
 
@@ -113,6 +150,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
         className="sharebtn"
         onClick={() => {
           setMessage('')
+          setCopied(false)
           setStarted(true)
           dialog.current?.showModal()
         }}
@@ -187,7 +225,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
         </div>
         <div className="sheet-actions">
           <button className="go" type="button" onClick={copyLink}>
-            Copy link
+            {copied ? 'Link copied ✓' : 'Copy link'}
           </button>
           <button
             className="ghost"
