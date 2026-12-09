@@ -939,8 +939,6 @@ html:has(.cookbook-quiz .quiz-home) {
 .cookbook-quiz .share-preview {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  -webkit-user-select: none;
-  user-select: none;
   display: grid;
   gap: 8px;
   justify-items: center;
@@ -963,15 +961,17 @@ html:has(.cookbook-quiz .quiz-home) {
   opacity: 0.6;
 }
 .cookbook-quiz .share-preview img {
-  /* The site turns off pointer events inside labels with inputs, which hides
-     the image from a long press, so the save image menu never appears. */
-  pointer-events: auto;
   -webkit-touch-callout: default;
   width: auto;
   height: auto;
   max-width: 100%;
   max-height: min(52svh, 440px);
   border-radius: 6px;
+}
+.cookbook-quiz .share-preview label {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .cookbook-quiz .share-placeholder {
   --share-ratio: 9 / 16;
