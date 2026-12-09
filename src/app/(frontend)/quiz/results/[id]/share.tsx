@@ -3,13 +3,54 @@ import { useEffect, useRef, useState } from 'react'
 import type { QuizResult } from '../../scoring'
 import { makeShareImages, shareOptions } from './share-image'
 
-type SharePreview = { blob: Blob; url: string }
+// `src` is a data URL: iOS will only offer Save Image on a long press for
+// images it can read itself, which excludes the page's blob URLs.
+type SharePreview = { blob: Blob; url: string; src: string }
 type ShareFormat = (typeof shareOptions)[number]['format']
 
 const formats: { value: ShareFormat; label: string }[] = [
   { value: 'Story', label: 'Story' },
   { value: 'Post', label: 'Post' }
 ]
+
+function dataUrl(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function writeClipboard(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function copyWithSelection(text: string) {
+  const field = document.createElement('textarea')
+  field.value = text
+  field.readOnly = true
+  field.style.position = 'fixed'
+  field.style.opacity = '0'
+  // Inside an open modal dialog only the dialog is interactive, so the
+  // field has to live there for the selection to work.
+  const host = document.querySelector('dialog[open]') ?? document.body
+  host.append(field)
+  field.select()
+  field.setSelectionRange(0, text.length)
+  try {
+    return document.execCommand('copy')
+  } catch {
+    return false
+  } finally {
+    field.remove()
+  }
+}
 
 export function QuizShare({ result }: { result: QuizResult }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -19,19 +60,28 @@ export function QuizShare({ result }: { result: QuizResult }) {
   const format = shareOptions[selected].format
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const copiedTimer = useRef<number>(undefined)
+
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
 
   useEffect(() => {
     if (!started) return
     let active = true
     const urls: string[] = []
     void (async () => {
-      const images = await Promise.allSettled(makeShareImages(result))
+      const images = await Promise.allSettled(
+        makeShareImages(result).map(async (image) => {
+          const blob = await image
+          return { blob, src: await dataUrl(blob) }
+        })
+      )
       if (!active) return
       const next = images.map((image) => {
         if (image.status === 'rejected') return null
-        const url = URL.createObjectURL(image.value)
+        const url = URL.createObjectURL(image.value.blob)
         urls.push(url)
-        return { blob: image.value, url }
+        return { ...image.value, url }
       })
       setPreviews(next)
       const first = next.findIndex(Boolean)
@@ -45,11 +95,14 @@ export function QuizShare({ result }: { result: QuizResult }) {
 
   async function copyLink() {
     const url = window.location.href.split('#')[0]
-    try {
-      await navigator.clipboard.writeText(url)
+    const ok = (await writeClipboard(url)) || copyWithSelection(url)
+    if (ok) {
+      setCopied(true)
+      window.clearTimeout(copiedTimer.current)
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2500)
       setMessage('Link copied. Anyone with the link can see this result.')
-    } catch {
-      setMessage(url)
+    } else {
+      setMessage(`Copy this link: ${url}`)
     }
   }
 
@@ -113,6 +166,7 @@ export function QuizShare({ result }: { result: QuizResult }) {
         className="sharebtn"
         onClick={() => {
           setMessage('')
+          setCopied(false)
           setStarted(true)
           dialog.current?.showModal()
         }}
@@ -155,39 +209,44 @@ export function QuizShare({ result }: { result: QuizResult }) {
             if (optionFormat !== format) return null
             const preview = previews[i]
             return (
-              <label
+              // The image stays outside the label: iOS gives no Save Image menu
+              // for a long press on an image inside a form control's label.
+              <div
                 className="share-preview"
                 data-format={format}
                 key={`${format}-${design}`}
               >
-                <input
-                  type="radio"
-                  name="quiz-share-graphic"
-                  className="sr-only"
-                  checked={selected === i}
-                  disabled={!preview}
-                  onChange={() => setSelected(i)}
-                />
                 {preview ? (
                   <Image
-                    src={preview.url}
+                    src={preview.src}
                     width={1080}
                     height={format === 'Story' ? 1920 : 1350}
                     alt={`${format} graphic: ${design}`}
                     draggable
                     unoptimized
+                    onClick={() => setSelected(i)}
                   />
                 ) : (
                   <span className="share-placeholder" aria-hidden="true" />
                 )}
-                <span>{design}</span>
-              </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="quiz-share-graphic"
+                    className="sr-only"
+                    checked={selected === i}
+                    disabled={!preview}
+                    onChange={() => setSelected(i)}
+                  />
+                  {design}
+                </label>
+              </div>
             )
           })}
         </div>
         <div className="sheet-actions">
           <button className="go" type="button" onClick={copyLink}>
-            Copy link
+            {copied ? 'Link copied ✓' : 'Copy link'}
           </button>
           <button
             className="ghost"
