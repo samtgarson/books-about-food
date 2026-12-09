@@ -13,11 +13,6 @@ const coverHeight = 304
 const foreground = (colour: string) =>
   new Color(colour).luminosity() > 0.2 ? '#1D1D1B' : '#fff'
 
-async function coverFile(source: string) {
-  if (!/^\/quiz\/covers\/[a-z0-9-]+\.webp$/.test(source)) return null
-  return readFile(join(process.cwd(), 'public', source))
-}
-
 async function coverRemote(source: string) {
   const origin = quizOrigin()
   const url = new URL(source, origin)
@@ -37,7 +32,7 @@ async function coverRemote(source: string) {
 async function coverImage(source: string | null) {
   if (!source) return null
   try {
-    const image = (await coverFile(source)) ?? (await coverRemote(source))
+    const image = await coverRemote(source)
     if (!image) return null
     const file = await sharp(image)
       .resize(coverWidth, coverHeight)

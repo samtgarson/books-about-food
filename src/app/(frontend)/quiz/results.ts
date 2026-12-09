@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { getPayloadClient } from 'src/core/services/utils/payload'
+import { imageUrl } from 'src/utils/image-url'
 import { z } from 'zod'
 import { resultSnapshot } from './scoring'
 
@@ -18,5 +19,12 @@ export const getQuizResult = cache(async (id: string) => {
     overrideAccess: true
   })
 
-  return result ? resultSnapshot.parse(result.snapshot) : null
+  if (!result) return null
+
+  const snapshot = resultSnapshot.parse(result.snapshot)
+  for (const book of snapshot.shelf) {
+    if (book.cover && /^\/quiz\/covers\/[a-z0-9-]+\.webp$/.test(book.cover))
+      book.cover = imageUrl(book.cover)
+  }
+  return snapshot
 })
