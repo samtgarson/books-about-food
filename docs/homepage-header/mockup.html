@@ -20,7 +20,7 @@
           8. Landing ("Today's Specials") slide
           9. Author credit
          10. Design commentary + "View Book"
-         11. Phone arrows
+         11. Phone arrows + hover arrow (desktop)
          12. "Coming Soon" stub (context only)
          13. Tablet / desktop breakpoints
          14. Short screens + reduced motion
@@ -440,6 +440,22 @@ a { color: inherit; text-decoration: none; }
 .controls button { pointer-events: auto; padding: 4px; }
 .controls .chev { width: 32px; height: 32px; translate: 0 2px; }
 
+/* Hover arrow (desktop with a mouse): a circle with a chevron that follows the pointer over the left
+   or right half of the carousel and replaces the cursor there. Same look and feel as the app's
+   mouse follower (src/components/atoms/mouse): a 16px dot scaled up 5x with an 8px chevron,
+   white because the header is dark. Script I turns it on and moves it. */
+.hover-arrow { position: absolute; left: 0; top: 0; z-index: 40; width: 16px; height: 16px; margin: -8px 0 0 -8px; pointer-events: none; will-change: transform; }
+.hover-arrow__dot {
+  position: relative; width: 100%; height: 100%; border-radius: 50%;
+  background: var(--white); color: var(--black);
+  transform: scale(0); opacity: 0; transition: transform .5s ease-out, opacity .3s ease-out;
+}
+.hover-arrow[data-mode] .hover-arrow__dot { transform: scale(5); opacity: 1; }
+.hover-arrow .icon { position: absolute; inset: 4px; width: 8px; height: 8px; stroke-width: 1; opacity: 0; transition: opacity .25s ease-out; }
+.hover-arrow[data-mode="prev"] .hover-arrow__prev, .hover-arrow[data-mode="next"] .hover-arrow__next { opacity: 1; }
+/* the circle is the cursor there */
+.carousel[data-cursor], .carousel[data-cursor] .slide[data-pos] { cursor: none; }
+
 /* =============================================================================================
    12. "COMING SOON" STUB — context only, so you can see where the header ends
    ============================================================================================= */
@@ -521,7 +537,7 @@ a { color: inherit; text-decoration: none; }
   .carousel { --hn: 200; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slide, .book3d { transition: none !important; }
+  .slide, .book3d, .hover-arrow__dot { transition: none !important; }
 }
 
 /* =============================================================================================
@@ -616,6 +632,12 @@ a { color: inherit; text-decoration: none; }
           <div class="controls">
             <button type="button" class="prev-btn" aria-label="Previous"><svg class="icon chev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
             <button type="button" class="next-btn" aria-label="Next"><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+        </div>
+        <div class="hover-arrow" id="hover-arrow" aria-hidden="true">
+          <div class="hover-arrow__dot">
+            <svg class="icon hover-arrow__prev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+            <svg class="icon hover-arrow__next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
           </div>
         </div>
       </section>
@@ -1022,6 +1044,7 @@ a { color: inherit; text-decoration: none; }
       commentary.setAttribute('data-show', '')
       track.setAttribute('data-commentary', '')
       carousel.setAttribute('data-commentary', '')
+      updateHoverArrow('', null)   // taps dismiss now, so the hover arrow goes (back with the next mouse move)
     }, moveMs() + COMMENTARY_IDLE_MS)
   }
 
@@ -1277,7 +1300,51 @@ a { color: inherit; text-decoration: none; }
   carousel.addEventListener('mousemove', function (e) {
     const zone = zoneFor(e) || ''
     if (carousel.dataset.zone !== zone) carousel.dataset.zone = zone   // only touch the DOM on change
+    updateHoverArrow(zone, e)
   })
+  carousel.addEventListener('mouseleave', function () { updateHoverArrow('', null) })
+
+  // Hover arrow: on desktop with a mouse (md and up), the cursor over a tap zone becomes a circle
+  // with a chevron that eases after the pointer. It scales away over the book in focus, links, and
+  // while the design commentary shows (taps don't navigate then). Touch and phones keep the plain
+  // cursors, and phones have the arrow buttons.
+  const hoverArrow = document.getElementById('hover-arrow')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+  const ARROW_FOLLOW = .1   // share of the remaining distance covered per frame at 60fps, as in the app's mouse follower
+  let arrowTarget = null
+  let arrowAt = null
+  let arrowFrame = null
+  let arrowLastTime = null
+
+  function updateHoverArrow(zone, e) {
+    const mode = zone && e && finePointer.matches && site.clientWidth >= 768 ? zone : ''
+    const was = hoverArrow.dataset.mode || ''
+    if (mode !== was) {
+      if (mode) hoverArrow.dataset.mode = mode
+      else hoverArrow.removeAttribute('data-mode')
+      carousel.toggleAttribute('data-cursor', !!mode)
+    }
+    if (!mode) return
+    const box = hoverArrow.parentElement.getBoundingClientRect()
+    arrowTarget = [e.clientX - box.left, e.clientY - box.top]
+    if (!was) arrowAt = arrowTarget.slice()   // appear at the pointer, don't slide in from where it last was
+    if (!arrowFrame) arrowFrame = requestAnimationFrame(stepHoverArrow)
+  }
+
+  function stepHoverArrow(now) {
+    arrowFrame = null
+    if (!arrowAt || !arrowTarget) return
+    const frames = arrowLastTime === null ? 1 : (now - arrowLastTime) / 16.67
+    const k = reduceMotion.matches ? 1 : 1 - Math.pow(1 - ARROW_FOLLOW, frames)   // frame-rate independent
+    arrowLastTime = now
+    const dx = arrowTarget[0] - arrowAt[0]
+    const dy = arrowTarget[1] - arrowAt[1]
+    arrowAt[0] += dx * k
+    arrowAt[1] += dy * k
+    hoverArrow.style.transform = 'translate(' + arrowAt[0].toFixed(1) + 'px, ' + arrowAt[1].toFixed(1) + 'px)'
+    if (Math.abs(dx) > .3 || Math.abs(dy) > .3) arrowFrame = requestAnimationFrame(stepHoverArrow)
+    else arrowLastTime = null
+  }
 
   let touch = null
   carousel.addEventListener('touchstart', function (e) { touch = [e.touches[0].clientX, e.touches[0].clientY] }, { passive: true })
