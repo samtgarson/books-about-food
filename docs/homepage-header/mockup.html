@@ -24,7 +24,7 @@
          12. "Coming Soon" stub (context only)
          13. Tablet / desktop breakpoints
          14. Short screens + reduced motion
-         15. Tuning panels + preview switch (dev only, hidden unless opened with #tune, #backdrop or #preview)
+         15. Tuning panels + preview switch (dev only, hidden unless opened with #tune, #backdrop, #motion or #preview)
     JS    A. Data  B. Building the DOM  C. Positions + render  D. Loop-around sequences
           E. Credit  F. Design commentary  G. Auto-advance  H. Colour backdrop  I. Input
           J. Mock-only extras  K. Tuning panel
@@ -77,7 +77,15 @@
   --speed: 2;           /* hover turn duration, s */
 
   /* Motion + timing */
-  --move: .6;           /* slide duration, s (books and their turn move together) */
+  --move: 1.3;          /* slide duration, s: how long until the book has fully settled (it is 90% of the way there in about half of it) */
+  --turn-trail: 1.3;    /* the book's turn takes this many times longer than the slide, so it settles last */
+  /* Slide easing: a soft-close drawer. The book glides in at a steady pace; at about 70% of the
+     way a "damper" takes over and slows it more and more, so it creeps the last stretch into place
+     with no bounce. It is a CSS linear() curve sampled from a simulation (damper at 70%, gentle
+     start .6). It runs until the book is within 0.15% of rest and the last 15% blends smoothly
+     to 1, so there is no jump at the end. The dev panel can rebuild it (script K); the spring and
+     plain curves are there to compare. Browsers without linear() get the plain cubic-bezier. */
+  --ease: cubic-bezier(.276, 0, .064, 1);
   --auto: 6;            /* auto-advance after the book has settled, s */
 
   /* Shadow (cast by the back board) */
@@ -116,6 +124,10 @@
   --d-stack-tail: 150;  /* how much of the top stack book shows, px */
   --d-commentary-size: 26;   /* commentary font size, px */
   --d-commentary-width: 440; /* commentary max width, px */
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .site { --ease: linear(0, 0.0003, 0.0024, 0.0076, 0.0166, 0.0296, 0.046, 0.0654, 0.0852, 0.105, 0.1248, 0.1446, 0.1644, 0.1842, 0.204, 0.2238, 0.2436, 0.2634, 0.2832, 0.303, 0.3234, 0.3432, 0.363, 0.3828, 0.4026, 0.4224, 0.4422, 0.462, 0.4818, 0.5016, 0.5213, 0.5411, 0.5608, 0.5805, 0.6007, 0.6202, 0.6395, 0.6586, 0.6773, 0.6957, 0.7134, 0.7305, 0.7468, 0.7624, 0.7771, 0.791, 0.8041, 0.8168, 0.8284, 0.8393, 0.8495, 0.859, 0.868, 0.8764, 0.8842, 0.8916, 0.8985, 0.905, 0.911, 0.9167, 0.922, 0.9271, 0.9318, 0.9361, 0.9402, 0.944, 0.9476, 0.9509, 0.9541, 0.957, 0.9597, 0.9623, 0.9647, 0.967, 0.9691, 0.9711, 0.973, 0.9747, 0.9763, 0.9778, 0.9792, 0.9805, 0.9818, 0.9829, 0.984, 0.9851, 0.986, 0.9869, 0.9878, 0.9885, 0.9893, 0.99, 0.9906, 0.9912, 0.9918, 0.9923, 0.9928, 0.9932, 0.9937, 0.9941, 0.9944, 0.9948, 0.9951, 0.9955, 0.9959, 0.9963, 0.9967, 0.9972, 0.9976, 0.998, 0.9983, 0.9986, 0.9989, 0.9992, 0.9994, 0.9996, 0.9998, 0.9999, 0.9999, 1, 1); }
 }
 
 /* =============================================================================================
@@ -227,8 +239,8 @@ a { color: inherit; text-decoration: none; }
   position: absolute; top: 0; left: 0; height: 100%;
   display: flex;
   transition:
-    translate calc(var(--move) * 1s) ease-in-out,
-    scale calc(var(--move) * 1s) ease-in-out,
+    translate calc(var(--move) * 1s) var(--ease),
+    scale calc(var(--move) * 1s) var(--ease),
     opacity .4s ease-in-out,
     transform .3s ease-out;
 }
@@ -293,7 +305,7 @@ a { color: inherit; text-decoration: none; }
 .book3d {
   position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d;
   transform: rotateX(calc(var(--tilt) * 1deg)) rotateY(calc(var(--turn) * -1deg));
-  transition: transform calc(var(--move) * 1s) ease-in-out;   /* turns in step with the slide */
+  transition: transform calc(var(--move) * var(--turn-trail) * 1s) var(--ease);   /* turns with the slide, settling a little later */
 }
 /* Pose follows position: parked/leaving on the left shows the spine, waiting on the right shows pages */
 .slide[data-pos="prev"] .book3d, .slide[data-pos="off-prev"] .book3d { transform: rotateX(calc(var(--tilt) * 1deg)) rotateY(calc(var(--leave-turn) * -1deg)); }
@@ -386,6 +398,9 @@ a { color: inherit; text-decoration: none; }
    10. DESIGN COMMENTARY + "VIEW BOOK"
    Centred over the book in focus. Appears once the book has settled and the carousel has been
    idle for 1.2s; the book darkens to 18% behind it. Hidden again the moment anything moves.
+   Tapping anywhere that isn't the text, the View Book link or the phone arrows (or pressing
+   Escape) fades it away softly and shows the book again. That tap does not navigate; the next one
+   does, as usual (script F, I).
    ============================================================================================= */
 .commentary {
   position: absolute; left: 50%; top: 50%; z-index: 15; width: min(300px, calc(100% - 40px));
@@ -404,6 +419,12 @@ a { color: inherit; text-decoration: none; }
 /* The book is darkened rather than made see-through, so the colour backdrop doesn't show through
    it. Over the black header, 18% brightness looks the same as 18% opacity. */
 .slide[data-pos="current"] .book3d-wrap { transition: filter .15s ease-out; }
+/* Dismissed by a tap: the fade back is slower and softer than when a move cancels it */
+.carousel[data-dismissed] .commentary,
+.carousel[data-dismissed] .backdrop,
+.carousel[data-dismissed] .slide[data-pos="current"] .book3d-wrap { transition-duration: .4s; }
+/* While the commentary shows, taps don't navigate, so no arrow cursors */
+.carousel[data-commentary] .slide[data-pos] { cursor: default; }
 .track[data-commentary] .slide[data-pos="current"] .book3d-wrap { filter: brightness(.18); transition-duration: .5s; }
 
 /* =============================================================================================
@@ -505,7 +526,7 @@ a { color: inherit; text-decoration: none; }
 
 /* =============================================================================================
    15. TUNING PANELS + PREVIEW SWITCH — development only. Hidden unless the page is opened with
-   #tune (all settings), #backdrop (colour backdrop settings only) or #preview (just the
+   #tune (all settings), #backdrop (colour backdrop settings only), #motion (slide motion settings only) or #preview (just the
    Desktop / Phone switch; #tune and #backdrop show it too).
    Not part of the design; do not port.
    ============================================================================================= */
@@ -538,6 +559,7 @@ a { color: inherit; text-decoration: none; }
 .tuner__row { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 2px 8px; padding: 3px 0; }
 .tuner__row label { color: #d6d3cd; }
 .tuner__row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--chrome-muted); }
+.tuner__row select { grid-column: 1 / -1; width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid #55534f; background: #1d1d1b; color: var(--chrome-fg); font: inherit; }
 .tuner__row input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-blue); margin: 0; }
 .tuner__row input[type="color"] { width: 52px; height: 22px; border: 0; padding: 0; background: none; }
 .tuner__check { display: flex; align-items: center; gap: 8px; padding: 6px 0 0; color: #d6d3cd; }
@@ -678,7 +700,7 @@ a { color: inherit; text-decoration: none; }
     return isNaN(v) ? fallback : v
   }
   function cssSeconds(name, fallback) { return cssNumber(name, fallback) * 1000 }
-  function moveMs() { return cssSeconds('--move', .6) }
+  function moveMs() { return cssSeconds('--move', 1.3) }
   function autoMs() { return cssSeconds('--auto', 6) }
 
   // ===========================================================================================
@@ -973,8 +995,19 @@ a { color: inherit; text-decoration: none; }
   // Mockup only: in the app this is a <Link> to the book's page
   commentaryLink.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation() })
 
+  // A tap away from the text: fade it out softly and show the book again
+  function dismissCommentary() {
+    clearTimeout(commentaryTimer)
+    carousel.setAttribute('data-dismissed', '')   // slower fade (CSS), cleared by the next move
+    commentary.removeAttribute('data-show')
+    track.removeAttribute('data-commentary')
+    carousel.removeAttribute('data-commentary')
+    commentaryLink.tabIndex = -1
+  }
+
   function scheduleCommentary() {
     clearTimeout(commentaryTimer)
+    carousel.removeAttribute('data-dismissed')
     commentary.removeAttribute('data-show')
     track.removeAttribute('data-commentary')
     carousel.removeAttribute('data-commentary')
@@ -1211,13 +1244,31 @@ a { color: inherit; text-decoration: none; }
   // I. INPUT
   //   tap/click right half → next, left half → previous (the book in focus and links excluded)
   //   swipe left/right, arrow keys, phone arrow buttons
+  //   while the design commentary shows: a tap away from the text dismisses it instead (Escape too)
   // ===========================================================================================
   function zoneFor(e) {
+    if (commentary.hasAttribute('data-show')) return null   // taps dismiss the commentary instead
     if (e.target.closest('.controls, .commentary__link')) return null
     if (e.target.closest('.slide[data-pos="current"] .book3d')) return null
     const rect = carousel.getBoundingClientRect()
     return e.clientX - rect.left > rect.width / 2 ? 'next' : 'prev'
   }
+  // The text itself is not clickable (the commentary ignores pointer events), so "on the text" is a
+  // hit test against its box plus a little slop
+  function isOnCommentary(e) {
+    return [commentaryText, commentaryLink].some(function (el) {
+      const r = el.getBoundingClientRect()
+      return e.clientX >= r.left - 16 && e.clientX <= r.right + 16 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12
+    })
+  }
+  // Capture phase, so it runs before the slides' own clicks. The phone arrows and View Book keep working.
+  carousel.addEventListener('click', function (e) {
+    if (!commentary.hasAttribute('data-show')) return
+    if (e.target.closest('.controls, .commentary__link')) return
+    e.stopPropagation()
+    e.preventDefault()
+    if (!isOnCommentary(e)) dismissCommentary()
+  }, true)
   carousel.addEventListener('click', function (e) {
     const zone = zoneFor(e)
     if (zone === 'next') go(current + 1)
@@ -1242,6 +1293,7 @@ a { color: inherit; text-decoration: none; }
     if (e.target.closest && e.target.closest('input, textarea')) return
     if (e.key === 'ArrowRight') go(current + 1)
     if (e.key === 'ArrowLeft') go(current - 1)
+    if (e.key === 'Escape' && commentary.hasAttribute('data-show')) dismissCommentary()
   })
 
   carousel.querySelector('.prev-btn').addEventListener('click', function () { go(current - 1) })
@@ -1272,7 +1324,7 @@ a { color: inherit; text-decoration: none; }
     b.addEventListener('click', function () { setView(b.dataset.view) })
   })
   // The switch is a dev aid: it only shows (and the last choice is only remembered) when asked for
-  const wantsPreviewSwitch = /^#(tune|backdrop|preview)$/.test(location.hash)
+  const wantsPreviewSwitch = /^#(tune|backdrop|motion|preview)$/.test(location.hash)
   if (wantsPreviewSwitch) {
     document.getElementById('chrome-toggle').hidden = false
     try { const saved = localStorage.getItem('baf-mock-view'); if (saved) setView(saved) } catch (err) {}
@@ -1283,6 +1335,78 @@ a { color: inherit; text-decoration: none; }
   // (colour backdrop only) to show one. Nothing here is visible on the plain page.
   // Each slider drives one CSS variable from section 1. "Copy values" copies them as text.
   // ===========================================================================================
+  // Slide easing. Each option is simulated, then sampled into a CSS linear() curve that runs until
+  // the book is within 0.15% of rest, with its last 15% blended smoothly into 1 so it never jumps.
+  //   drawer  a soft-close drawer: constant glide, then a damper whose braking is proportional to
+  //           the distance left takes over (engage = how far along it takes over), so the last
+  //           stretch creeps in. No bounce.
+  //   spring  a damped spring chasing a target that eases in; bounce 0 = no overshoot.
+  // gentle 0 = starts straight away; 1 = a long, soft pick-up (both options).
+  const easeState = { feel: 'drawer', engage: .7, bounce: .2, gentle: .6, soft: 1.2 }
+
+  function sampleEase(xs, steps) {
+    const blend = .15
+    let last = 0
+    xs.forEach(function (value, i) { if (Math.abs(value - 1) > .0015) last = i })
+    const points = []
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps
+      let value = xs[Math.round(u * last)]
+      if (u > 1 - blend) {
+        const k = (u - (1 - blend)) / blend
+        value += (1 - value) * k * k * (3 - 2 * k)
+      }
+      points.push(+value.toFixed(4))
+    }
+    points[0] = 0
+    points[steps] = 1
+    return 'linear(' + points.join(', ') + ')'
+  }
+
+  function drawerEase(engage, gentle) {
+    // Speed is the smaller of a cruise speed (picked up gently) and a damper speed proportional to
+    // the distance left; a smooth minimum makes the hand-over gradual. Units are arbitrary: only
+    // the shape matters, since the curve is stretched to the slide duration.
+    const cruise = 1 - engage, ramp = Math.max(.001, gentle * engage / (1 - engage) * .35), sharp = 24, dt = .002
+    let x = 0
+    const xs = [0]
+    for (let t = 0; t < 80 && 1 - x > .00075; t += dt) {
+      const u = Math.min(1, t / ramp)
+      const push = cruise * u * u * (3 - 2 * u)
+      const damper = 1 - x
+      const low = Math.min(push, damper)
+      x += (low - Math.log(Math.exp(-sharp * (push - low)) + Math.exp(-sharp * (damper - low))) / sharp) * dt
+      xs.push(x)
+    }
+    return sampleEase(xs, 120)
+  }
+
+  function springEase(bounce, gentle) {
+    const w = 10, zeta = 1 - bounce, ramp = Math.max(.001, gentle * .6), dt = 1 / 4000
+    let x = 0, v = 0
+    const xs = []
+    for (let t = 0; t < 6; t += dt) {
+      const u = Math.min(1, t / ramp)
+      const target = u * u * (3 - 2 * u)
+      v += (w * w * (target - x) - 2 * zeta * w * v) * dt
+      x += v * dt
+      xs.push(x)
+    }
+    return sampleEase(xs, 80)
+  }
+
+  function applyEase() {
+    let ease
+    if (easeState.feel === 'drawer') ease = drawerEase(easeState.engage, easeState.gentle)
+    else if (easeState.feel === 'spring') ease = springEase(easeState.bounce, easeState.gentle)
+    else if (easeState.feel === 'curve') {
+      // 0 = ease-in-out, cubic-bezier(.42, 0, .58, 1); 1.2 = cubic-bezier(.276, 0, .064, 1)
+      const v = easeState.soft
+      ease = 'cubic-bezier(' + (.42 - .12 * v).toFixed(3) + ', 0, ' + Math.max(.02, .58 - .43 * v).toFixed(3) + ', 1)'
+    } else ease = 'ease-in-out'
+    site.style.setProperty('--ease', ease)
+  }
+
   const SETTINGS = [
     { group: 'Shape' },
     { key: 'size', label: 'Book size', min: .5, max: 1.5, step: .01, def: .93, fmt: function (v) { return Math.round(v * 100) + '%' } },
@@ -1299,7 +1423,22 @@ a { color: inherit; text-decoration: none; }
     { group: 'Moving between books' },
     { key: 'leaveTurn', css: 'leave-turn', label: 'Turn while leaving (negative shows spine)', min: -70, max: 60, step: 1, def: -25, unit: '°' },
     { key: 'arriveTurn', css: 'arrive-turn', label: 'Turn while arriving', min: -60, max: 60, step: 1, def: 30, unit: '°' },
-    { key: 'move', label: 'Slide speed', min: .2, max: 2, step: .05, def: .6, unit: 's' },
+    { key: 'move', label: 'Slide duration (until fully settled)', min: .3, max: 3, step: .05, def: 1.3, unit: 's' },
+    { key: 'feel', label: 'Slide easing', type: 'select', def: 'drawer',
+      options: [['drawer', 'Soft-close drawer'], ['spring', 'Spring (soft landing)'], ['curve', 'Soft curve'], ['standard', 'Standard ease-in-out']],
+      onChange: function (v) { easeState.feel = v; applyEase() } },
+    { key: 'engage', label: 'Drawer: damper takes over at (% of the way)', min: .4, max: .9, step: .05, def: .7,
+      fmt: function (v) { return Math.round(v * 100) + '%' },
+      onChange: function (v) { easeState.engage = v; applyEase() } },
+    { key: 'gentle', label: 'Drawer + spring: gentle start', min: 0, max: 1, step: .05, def: .6,
+      onChange: function (v) { easeState.gentle = v; applyEase() } },
+    { key: 'bounce', label: 'Spring: bounce (0 = none)', min: 0, max: .45, step: .05, def: .2,
+      onChange: function (v) { easeState.bounce = v; applyEase() } },
+    { key: 'soft', label: 'Soft curve: softness', min: 0, max: 1.3, step: .05, def: 1.2,
+      fmt: function (v) { return v ? Math.round(v * 100) + '%' : 'standard' },
+      onChange: function (v) { easeState.soft = v; applyEase() } },
+    { key: 'turnTrail', css: 'turn-trail', label: 'Book turn settles later (× slide duration)', min: 1, max: 2, step: .05, def: 1.3,
+      fmt: function (v) { return '×' + (+v).toFixed(2) } },
     { key: 'auto', label: 'Auto-advance after', min: 1, max: 15, step: .5, def: 6, unit: 's' },
     { group: 'Shadow' },
     { key: 'shO', css: 'sh-o', label: 'Shadow strength', min: 0, max: .7, step: .01, def: .3 },
@@ -1353,11 +1492,12 @@ a { color: inherit; text-decoration: none; }
 
   // only: show just one group (e.g. #backdrop opens a panel for the colour backdrop alone)
   function initTuningPanel(only) {
-    const STORE = only ? 'baf-backdrop-settings-v4' : 'baf-book3d-settings-v15'
+    const groups = only ? [].concat(only) : null
+    const STORE = only ? 'baf-backdrop-settings-v9' : 'baf-book3d-settings-v20'
     let inGroup = false
-    const list = !only ? SETTINGS : SETTINGS.filter(function (s) {
-      if (s.group) inGroup = s.group === only
-      return inGroup && !s.group
+    const list = !groups ? SETTINGS : SETTINGS.filter(function (s) {
+      if (s.group) { inGroup = groups.indexOf(s.group) >= 0; return inGroup && groups.length > 1 }   // headings only when showing several groups
+      return inGroup
     })
     const tuner = document.getElementById('tuner')
     const body = document.getElementById('tuner-body')
@@ -1366,15 +1506,20 @@ a { color: inherit; text-decoration: none; }
     try { values = JSON.parse(localStorage.getItem(STORE) || '{}') } catch (err) { values = {} }
     tuner.hidden = false
     if (only) {
-      tuner.querySelector('.tuner__head strong').textContent = only + ' settings'
-      tuner.setAttribute('aria-label', only + ' settings')
+      const title = (groups.length > 1 ? 'Preview' : groups[0]) + ' settings'
+      tuner.querySelector('.tuner__head strong').textContent = title
+      tuner.setAttribute('aria-label', title)
     }
 
     function cssName(s) { return '--' + (s.css || s.key) }
-    function display(s, v) { return s.fmt ? s.fmt(v) : s.type === 'color' ? v : (+v) + (s.unit || '') }
+    function display(s, v) {
+      if (s.type === 'select') return s.options.filter(function (o) { return o[0] === v })[0][1]
+      return s.fmt ? s.fmt(v) : s.type === 'color' ? v : (+v) + (s.unit || '')
+    }
     function valueOf(s) { return values[s.key] !== undefined ? values[s.key] : s.def }
     function apply(s, v) {
       site.style.setProperty(cssName(s), v)
+      if (s.onChange) s.onChange(v)
       if (s.redraw) redrawBackdrop()
       const out = document.getElementById('out-' + s.key)
       if (out) out.textContent = display(s, v)
@@ -1393,13 +1538,22 @@ a { color: inherit; text-decoration: none; }
       const id = 'set-' + s.key
       row.innerHTML = s.type === 'color'
         ? '<label for="' + id + '"></label><input type="color" id="' + id + '">'
-        : '<label for="' + id + '"></label><output id="out-' + s.key + '"></output><input type="range" id="' + id + '">'
+        : s.type === 'select'
+          ? '<label for="' + id + '"></label><select id="' + id + '"></select>'
+          : '<label for="' + id + '"></label><output id="out-' + s.key + '"></output><input type="range" id="' + id + '">'
       row.querySelector('label').textContent = s.label
-      const input = row.querySelector('input')
-      if (s.type !== 'color') { input.min = s.min; input.max = s.max; input.step = s.step }
+      const input = row.querySelector('input, select')
+      if (s.type === 'select') {
+        s.options.forEach(function (o) {
+          const opt = document.createElement('option')
+          opt.value = o[0]
+          opt.textContent = o[1]
+          input.appendChild(opt)
+        })
+      } else if (s.type !== 'color') { input.min = s.min; input.max = s.max; input.step = s.step }
       input.value = valueOf(s)
-      input.addEventListener('input', function () {
-        values[s.key] = s.type === 'color' ? input.value : +input.value
+      input.addEventListener(s.type === 'select' ? 'change' : 'input', function () {
+        values[s.key] = s.type === 'color' || s.type === 'select' ? input.value : +input.value
         apply(s, values[s.key])
         save()
       })
@@ -1486,6 +1640,7 @@ a { color: inherit; text-decoration: none; }
 
   if (location.hash === '#tune') initTuningPanel()
   if (location.hash === '#backdrop') initTuningPanel('Colour backdrop')
+  if (location.hash === '#motion') initTuningPanel('Moving between books')
 
   // ===========================================================================================
   // START — first paint puts everything in place without animating in from the left edge
