@@ -1,10 +1,10 @@
 import type { CollectionConfig } from 'payload'
+import { isAdmin } from '../../access/is-admin'
 
 export const QuizResults: CollectionConfig = {
   slug: 'quiz-results',
   admin: {
-    hidden: ({ user }) =>
-      !Array.isArray(user?.role) || !user.role.includes('admin'),
+    hidden: ({ user }) => !isAdmin(user),
     group: 'Resources',
     description: 'Private gift card draw entries from the cookbook quiz.',
     defaultColumns: ['drawEmail', 'drawCountry', 'drawEnteredAt']
@@ -13,9 +13,7 @@ export const QuizResults: CollectionConfig = {
   access: {
     create: () => false,
     read: ({ req }) =>
-      req.user?.role?.includes('admin')
-        ? { drawEnteredAt: { exists: true } }
-        : false,
+      isAdmin(req.user) ? { drawEnteredAt: { exists: true } } : false,
     update: () => false,
     delete: () => false
   },

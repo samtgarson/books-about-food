@@ -1469,6 +1469,78 @@ export const imports = db_schema.table(
   ]
 )
 
+export const payload_mcp_api_keys = db_schema.table(
+  'payload_mcp_api_keys',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    user: uuid('user_id')
+      .notNull()
+      .references(() => users.id, {
+        onDelete: 'set null'
+      }),
+    label: varchar('label'),
+    description: varchar('description'),
+    books_find: boolean('books_find').default(false),
+    books_create: boolean('books_create').default(false),
+    books_update: boolean('books_update').default(false),
+    profiles_find: boolean('profiles_find').default(false),
+    profiles_create: boolean('profiles_create').default(false),
+    profiles_update: boolean('profiles_update').default(false),
+    publishers_find: boolean('publishers_find').default(false),
+    publishers_create: boolean('publishers_create').default(false),
+    publishers_update: boolean('publishers_update').default(false),
+    collections_find: boolean('collections_find').default(false),
+    collections_create: boolean('collections_create').default(false),
+    collections_update: boolean('collections_update').default(false),
+    features_find: boolean('features_find').default(false),
+    features_create: boolean('features_create').default(false),
+    features_update: boolean('features_update').default(false),
+    featuredProfiles_find: boolean('featured_profiles_find').default(false),
+    featuredProfiles_create: boolean('featured_profiles_create').default(false),
+    featuredProfiles_update: boolean('featured_profiles_update').default(false),
+    faqs_find: boolean('faqs_find').default(false),
+    faqs_create: boolean('faqs_create').default(false),
+    faqs_update: boolean('faqs_update').default(false),
+    tags_find: boolean('tags_find').default(false),
+    tags_create: boolean('tags_create').default(false),
+    tags_update: boolean('tags_update').default(false),
+    tagGroups_find: boolean('tag_groups_find').default(false),
+    tagGroups_create: boolean('tag_groups_create').default(false),
+    tagGroups_update: boolean('tag_groups_update').default(false),
+    jobs_find: boolean('jobs_find').default(false),
+    jobs_create: boolean('jobs_create').default(false),
+    jobs_update: boolean('jobs_update').default(false),
+    locations_find: boolean('locations_find').default(false),
+    locations_create: boolean('locations_create').default(false),
+    locations_update: boolean('locations_update').default(false),
+    images_find: boolean('images_find').default(false),
+    claims_find: boolean('claims_find').default(false),
+    memberships_find: boolean('memberships_find').default(false),
+    updatedAt: timestamp('updated_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3
+    })
+      .defaultNow()
+      .notNull(),
+    createdAt: timestamp('created_at', {
+      mode: 'string',
+      withTimezone: true,
+      precision: 3
+    })
+      .defaultNow()
+      .notNull(),
+    enableAPIKey: boolean('enable_a_p_i_key'),
+    apiKey: varchar('api_key'),
+    apiKeyIndex: varchar('api_key_index')
+  },
+  (columns) => [
+    index('payload_mcp_api_keys_user_idx').on(columns.user),
+    index('payload_mcp_api_keys_updated_at_idx').on(columns.updatedAt),
+    index('payload_mcp_api_keys_created_at_idx').on(columns.createdAt)
+  ]
+)
+
 export const payload_kv = db_schema.table(
   'payload_kv',
   {
@@ -1619,7 +1691,8 @@ export const payload_locked_documents_rels = db_schema.table(
     publishersID: uuid('publishers_id'),
     'search-resultsID': uuid('search_results_id'),
     'tag-groupsID': uuid('tag_groups_id'),
-    tagsID: uuid('tags_id')
+    tagsID: uuid('tags_id'),
+    'payload-mcp-api-keysID': uuid('payload_mcp_api_keys_id')
   },
   (columns) => [
     index('payload_locked_documents_rels_order_idx').on(columns.order),
@@ -1681,6 +1754,9 @@ export const payload_locked_documents_rels = db_schema.table(
       columns['tag-groupsID']
     ),
     index('payload_locked_documents_rels_tags_id_idx').on(columns.tagsID),
+    index('payload_locked_documents_rels_payload_mcp_api_keys_id_idx').on(
+      columns['payload-mcp-api-keysID']
+    ),
     foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_locked_documents.id],
@@ -1805,6 +1881,11 @@ export const payload_locked_documents_rels = db_schema.table(
       columns: [columns['tagsID']],
       foreignColumns: [tags.id],
       name: 'payload_locked_documents_rels_tags_fk'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['payload-mcp-api-keysID']],
+      foreignColumns: [payload_mcp_api_keys.id],
+      name: 'payload_locked_documents_rels_payload_mcp_api_keys_fk'
     }).onDelete('cascade')
   ]
 )
@@ -1844,13 +1925,17 @@ export const payload_preferences_rels = db_schema.table(
     order: integer('order'),
     parent: uuid('parent_id').notNull(),
     path: varchar('path').notNull(),
-    usersID: uuid('users_id')
+    usersID: uuid('users_id'),
+    'payload-mcp-api-keysID': uuid('payload_mcp_api_keys_id')
   },
   (columns) => [
     index('payload_preferences_rels_order_idx').on(columns.order),
     index('payload_preferences_rels_parent_idx').on(columns.parent),
     index('payload_preferences_rels_path_idx').on(columns.path),
     index('payload_preferences_rels_users_id_idx').on(columns.usersID),
+    index('payload_preferences_rels_payload_mcp_api_keys_id_idx').on(
+      columns['payload-mcp-api-keysID']
+    ),
     foreignKey({
       columns: [columns['parent']],
       foreignColumns: [payload_preferences.id],
@@ -1860,6 +1945,11 @@ export const payload_preferences_rels = db_schema.table(
       columns: [columns['usersID']],
       foreignColumns: [users.id],
       name: 'payload_preferences_rels_users_fk'
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [columns['payload-mcp-api-keysID']],
+      foreignColumns: [payload_mcp_api_keys.id],
+      name: 'payload_preferences_rels_payload_mcp_api_keys_fk'
     }).onDelete('cascade')
   ]
 )
@@ -2271,6 +2361,16 @@ export const relations_exports = relations(exports, ({ many }) => ({
   })
 }))
 export const relations_imports = relations(imports, () => ({}))
+export const relations_payload_mcp_api_keys = relations(
+  payload_mcp_api_keys,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [payload_mcp_api_keys.user],
+      references: [users.id],
+      relationName: 'user'
+    })
+  })
+)
 export const relations_payload_kv = relations(payload_kv, () => ({}))
 export const relations_payload_jobs_log = relations(
   payload_jobs_log,
@@ -2414,6 +2514,11 @@ export const relations_payload_locked_documents_rels = relations(
       fields: [payload_locked_documents_rels.tagsID],
       references: [tags.id],
       relationName: 'tags'
+    }),
+    'payload-mcp-api-keysID': one(payload_mcp_api_keys, {
+      fields: [payload_locked_documents_rels['payload-mcp-api-keysID']],
+      references: [payload_mcp_api_keys.id],
+      relationName: 'payload-mcp-api-keys'
     })
   })
 )
@@ -2437,6 +2542,11 @@ export const relations_payload_preferences_rels = relations(
       fields: [payload_preferences_rels.usersID],
       references: [users.id],
       relationName: 'users'
+    }),
+    'payload-mcp-api-keysID': one(payload_mcp_api_keys, {
+      fields: [payload_preferences_rels['payload-mcp-api-keysID']],
+      references: [payload_mcp_api_keys.id],
+      relationName: 'payload-mcp-api-keys'
     })
   })
 )
@@ -2513,6 +2623,7 @@ type DatabaseSchema = {
   exports: typeof exports
   exports_texts: typeof exports_texts
   imports: typeof imports
+  payload_mcp_api_keys: typeof payload_mcp_api_keys
   payload_kv: typeof payload_kv
   payload_jobs_log: typeof payload_jobs_log
   payload_jobs: typeof payload_jobs
@@ -2559,6 +2670,7 @@ type DatabaseSchema = {
   relations_exports_texts: typeof relations_exports_texts
   relations_exports: typeof relations_exports
   relations_imports: typeof relations_imports
+  relations_payload_mcp_api_keys: typeof relations_payload_mcp_api_keys
   relations_payload_kv: typeof relations_payload_kv
   relations_payload_jobs_log: typeof relations_payload_jobs_log
   relations_payload_jobs: typeof relations_payload_jobs
