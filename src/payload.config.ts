@@ -7,6 +7,7 @@ import { betterAuthPluginOptions } from './lib/auth/options'
 
 import { collections } from './payload/collections'
 import { importExport } from './payload/config/import-export'
+import { mcp } from './payload/config/mcp'
 import { postgres } from './payload/config/postgres'
 import { s3Storage } from './payload/config/s3-storage'
 import { cacheRevalidationPlugin } from './payload/plugins/cache-revalidation'
@@ -33,6 +34,7 @@ export default buildConfig({
     betterAuthPlugin(betterAuthPluginOptions),
     s3Storage,
     cacheRevalidationPlugin(),
-    importExport
+    importExport,
+    mcp
   ]
 })

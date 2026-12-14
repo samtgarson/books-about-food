@@ -96,6 +96,7 @@ export type SupportedTimezones =
 export interface Config {
   auth: {
     users: UserAuthOperations;
+    'payload-mcp-api-keys': PayloadMcpApiKeyAuthOperations;
   };
   blocks: {};
   collections: {
@@ -126,6 +127,7 @@ export interface Config {
     tags: Tag;
     exports: Export;
     imports: Import;
+    'payload-mcp-api-keys': PayloadMcpApiKey;
     'payload-kv': PayloadKv;
     'payload-jobs': PayloadJob;
     'payload-locked-documents': PayloadLockedDocument;
@@ -186,6 +188,7 @@ export interface Config {
     tags: TagsSelect<false> | TagsSelect<true>;
     exports: ExportsSelect<false> | ExportsSelect<true>;
     imports: ImportsSelect<false> | ImportsSelect<true>;
+    'payload-mcp-api-keys': PayloadMcpApiKeysSelect<false> | PayloadMcpApiKeysSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-jobs': PayloadJobsSelect<false> | PayloadJobsSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -202,7 +205,7 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: User | PayloadMcpApiKey;
   jobs: {
     tasks: {
       createCollectionExport: TaskCreateCollectionExport;
@@ -216,6 +219,24 @@ export interface Config {
   };
 }
 export interface UserAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
+  };
+}
+export interface PayloadMcpApiKeyAuthOperations {
   forgotPassword: {
     email: string;
     password: string;
@@ -910,6 +931,205 @@ export interface Import {
   focalY?: number | null;
 }
 /**
+ * API keys control which collections, resources, tools, and prompts MCP clients can access
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-mcp-api-keys".
+ */
+export interface PayloadMcpApiKey {
+  id: string;
+  /**
+   * The user that the API key is associated with.
+   */
+  user: string | User;
+  /**
+   * A useful label for the API key.
+   */
+  label?: string | null;
+  /**
+   * The purpose of the API key.
+   */
+  description?: string | null;
+  books?: {
+    /**
+     * Allow clients to find books.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create books.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update books.
+     */
+    update?: boolean | null;
+  };
+  profiles?: {
+    /**
+     * Allow clients to find profiles.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create profiles.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update profiles.
+     */
+    update?: boolean | null;
+  };
+  publishers?: {
+    /**
+     * Allow clients to find publishers.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create publishers.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update publishers.
+     */
+    update?: boolean | null;
+  };
+  collections?: {
+    /**
+     * Allow clients to find collections.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create collections.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update collections.
+     */
+    update?: boolean | null;
+  };
+  features?: {
+    /**
+     * Allow clients to find features.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create features.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update features.
+     */
+    update?: boolean | null;
+  };
+  featuredProfiles?: {
+    /**
+     * Allow clients to find featured-profiles.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create featured-profiles.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update featured-profiles.
+     */
+    update?: boolean | null;
+  };
+  faqs?: {
+    /**
+     * Allow clients to find faqs.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create faqs.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update faqs.
+     */
+    update?: boolean | null;
+  };
+  tags?: {
+    /**
+     * Allow clients to find tags.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create tags.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update tags.
+     */
+    update?: boolean | null;
+  };
+  tagGroups?: {
+    /**
+     * Allow clients to find tag-groups.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create tag-groups.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update tag-groups.
+     */
+    update?: boolean | null;
+  };
+  jobs?: {
+    /**
+     * Allow clients to find jobs.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create jobs.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update jobs.
+     */
+    update?: boolean | null;
+  };
+  locations?: {
+    /**
+     * Allow clients to find locations.
+     */
+    find?: boolean | null;
+    /**
+     * Allow clients to create locations.
+     */
+    create?: boolean | null;
+    /**
+     * Allow clients to update locations.
+     */
+    update?: boolean | null;
+  };
+  images?: {
+    /**
+     * Allow clients to find images.
+     */
+    find?: boolean | null;
+  };
+  claims?: {
+    /**
+     * Allow clients to find claims.
+     */
+    find?: boolean | null;
+  };
+  memberships?: {
+    /**
+     * Allow clients to find memberships.
+     */
+    find?: boolean | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+  enableAPIKey?: boolean | null;
+  apiKey?: string | null;
+  apiKeyIndex?: string | null;
+  collection: 'payload-mcp-api-keys';
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1120,12 +1340,21 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'tags';
         value: string | Tag;
+      } | null)
+    | ({
+        relationTo: 'payload-mcp-api-keys';
+        value: string | PayloadMcpApiKey;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: string | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: string | User;
+      }
+    | {
+        relationTo: 'payload-mcp-api-keys';
+        value: string | PayloadMcpApiKey;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -1135,10 +1364,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: string;
-  user: {
-    relationTo: 'users';
-    value: string | User;
-  };
+  user:
+    | {
+        relationTo: 'users';
+        value: string | User;
+      }
+    | {
+        relationTo: 'payload-mcp-api-keys';
+        value: string | PayloadMcpApiKey;
+      };
   key?: string | null;
   value?:
     | {
@@ -1625,6 +1859,112 @@ export interface ImportsSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-mcp-api-keys_select".
+ */
+export interface PayloadMcpApiKeysSelect<T extends boolean = true> {
+  user?: T;
+  label?: T;
+  description?: T;
+  books?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  profiles?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  publishers?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  collections?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  features?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  featuredProfiles?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  faqs?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  tags?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  tagGroups?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  jobs?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  locations?:
+    | T
+    | {
+        find?: T;
+        create?: T;
+        update?: T;
+      };
+  images?:
+    | T
+    | {
+        find?: T;
+      };
+  claims?:
+    | T
+    | {
+        find?: T;
+      };
+  memberships?:
+    | T
+    | {
+        find?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  enableAPIKey?: T;
+  apiKey?: T;
+  apiKeyIndex?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

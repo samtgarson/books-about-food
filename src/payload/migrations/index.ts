@@ -2,6 +2,7 @@ import * as migration_20260328_120804 from './20260328_120804'
 import * as migration_20261022_131307_add_import_export from './20261022_131307_add_import_export'
 import * as migration_20261207_114407_quiz_results from './20261207_114407_quiz_results'
 import * as migration_20261207_124204_quiz_draw_entries from './20261207_124204_quiz_draw_entries'
+import * as migration_20261214_145822_mcp_api_keys from './20261214_145822_mcp_api_keys'
 
 export const migrations = [
   {
@@ -23,5 +24,10 @@ export const migrations = [
     up: migration_20261207_124204_quiz_draw_entries.up,
     down: migration_20261207_124204_quiz_draw_entries.down,
     name: '20261207_124204_quiz_draw_entries'
+  },
+  {
+    up: migration_20261214_145822_mcp_api_keys.up,
+    down: migration_20261214_145822_mcp_api_keys.down,
+    name: '20261214_145822_mcp_api_keys'
   }
 ]
