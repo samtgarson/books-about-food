@@ -97,7 +97,8 @@
   --lines: .12;         /* contrast of the page lines on the page block */
   --page: #ffffff;      /* page block colour */
 
-  /* Colour backdrop (section 4 + script H): dots in the cover's colours behind the book */
+  /* Colour backdrop (section 4 + script H): dots in the cover's colours behind the book.
+     OFF by default: switch it on in the dev panel (#backdrop or #tune → "Colour backdrop" → "Show"). */
   --bg-cell: 3;         /* dot grid spacing, px */
   --bg-dot: .21;        /* dot radius as a fraction of the spacing (.5 = dots touch) */
   --bg-reach: .49;      /* how far the colour spreads from the book, fraction of header height */
@@ -210,8 +211,10 @@ a { color: inherit; text-decoration: none; }
 
 /* Colour backdrop: a dithered field of dots in the colours of the book in focus (script H).
    The canvas has one pixel per dot; it is scaled up with hard pixel edges and masked into
-   round dots, so the browser draws the dots, not the script. */
+   round dots, so the browser draws the dots, not the script.
+   Off by default: script H sets data-backdrop on the carousel when it is switched on. */
 .backdrop {
+  display: none;
   --cell: calc(var(--bg-cell) * 1px);
   --dot: radial-gradient(circle, #000 calc(var(--bg-dot) * var(--cell)), transparent calc(var(--bg-dot) * var(--cell) + .75px));
   position: absolute; left: 0; top: 0; pointer-events: none;
@@ -220,6 +223,7 @@ a { color: inherit; text-decoration: none; }
   mask-image: var(--dot); mask-size: var(--cell) var(--cell);
   opacity: var(--bg-o); transition: opacity .15s ease-out;
 }
+.carousel[data-backdrop] .backdrop { display: block; }
 .carousel[data-commentary] .backdrop { opacity: calc(var(--bg-o) * var(--bg-dim)); transition-duration: .5s; }
 
 /* =============================================================================================
@@ -1101,7 +1105,8 @@ a { color: inherit; text-decoration: none; }
   document.addEventListener('visibilitychange', syncPause)
 
   // ===========================================================================================
-  // H. COLOUR BACKDROP
+  // H. COLOUR BACKDROP — OFF by default (backdropOn). Open the page with #backdrop (or #tune) and set
+  // "Colour backdrop" to Show to see it; nothing below runs while it is off.
   // A field of dots in the colours extracted from the cover (book.palette), brightest behind the
   // book and fading to the black header towards the edges. Each dot is black or one palette colour,
   // chosen by ordered (Bayer 8×8) dithering along a ramp: black → palette from darkest to lightest,
@@ -1130,6 +1135,7 @@ a { color: inherit; text-decoration: none; }
   let backdropFor = null       // slide the backdrop is showing or rippling towards
   let rippleFrame = null
   let settled = false          // true once the first field has been drawn
+  let backdropOn = false       // OFF by default; the dev panel's "Colour backdrop → Show" switches it on
   let darkestBehindBook = false   // dev panel only (K): flips the ramp
 
   function hexToRgb(hex) {
@@ -1222,7 +1228,7 @@ a { color: inherit; text-decoration: none; }
   function easeOut(p) { return 1 - Math.pow(1 - p, 3) }
 
   function updateBackdrop() {
-    if (backdropFor === current) return       // already showing, or rippling towards, this slide
+    if (!backdropOn || backdropFor === current) return       // already showing, or rippling towards, this slide
     backdropFor = current
     cancelAnimationFrame(rippleFrame)
     if (!grid) grid = measureGrid()
@@ -1246,13 +1252,24 @@ a { color: inherit; text-decoration: none; }
 
   // Resizes (and the dev panel) redraw the settled field at the new size
   function redrawBackdrop() {
-    if (!grid) return
+    if (!backdropOn || !grid) return
     cancelAnimationFrame(rippleFrame)
     grid = measureGrid()
     drawBackdrop(rampFor(slides[backdropFor]), null, Infinity, 0)
   }
+  // Dev panel: show or hide the whole effect. Showing draws the field for the slide in focus at once
+  // (no ripple); hiding stops any ripple and leaves the canvas out of the page.
+  function setBackdrop(on) {
+    backdropOn = on
+    carousel.toggleAttribute('data-backdrop', on)
+    cancelAnimationFrame(rippleFrame)
+    backdropFor = null
+    settled = false
+    if (on) updateBackdrop()
+  }
   // Dev panel: run the ripple for the slide in focus again
   function replayRipple() {
+    if (!backdropOn) return
     backdropFor = null
     drawBackdrop([null], null, Infinity, 0)
     updateBackdrop()
@@ -1533,6 +1550,9 @@ a { color: inherit; text-decoration: none; }
     { key: 'lines', label: 'Page line contrast', min: 0, max: .3, step: .01, def: .12 },
     { key: 'page', label: 'Page colour', type: 'color', def: '#ffffff' },
     { group: 'Colour backdrop' },
+    { key: 'bgOn', label: 'Colour backdrop (off by default)', type: 'select', def: 'off',
+      options: [['off', 'Hide'], ['on', 'Show']],
+      onChange: function (v) { setBackdrop(v === 'on') } },
     { key: 'bgCell', css: 'bg-cell', label: 'Dot spacing', min: 3, max: 16, step: 1, def: 3, unit: 'px', redraw: true },
     { key: 'bgDot', css: 'bg-dot', label: 'Dot size', min: .15, max: .7, step: .01, def: .21, fmt: function (v) { return Math.round(v * 200) + '%' } },
     { key: 'bgReach', css: 'bg-reach', label: 'Colour spread', min: .2, max: 1.2, step: .01, def: .49, redraw: true },
