@@ -402,9 +402,9 @@ a { color: inherit; text-decoration: none; }
    10. DESIGN COMMENTARY + "VIEW BOOK"
    Centred over the book in focus. Appears once the book has settled and the carousel has been
    idle for 1.2s; the book darkens to 18% behind it. Hidden again the moment anything moves.
-   Tapping anywhere that isn't the text, the View Book link or the phone arrows (or pressing
-   Escape) fades it away softly and shows the book again. That tap does not navigate; the next one
-   does, as usual (script F, I).
+   Tapping the book goes to its page (the book is a link). Tapping anywhere else that isn't the
+   text, the View Book link or the phone arrows (or pressing Escape) fades it away softly and shows
+   the book again. That tap does not navigate; the next one does, as usual (script F, I).
    ============================================================================================= */
 .commentary {
   position: absolute; left: 50%; top: 50%; z-index: 15; width: min(300px, calc(100% - 40px));
@@ -427,8 +427,10 @@ a { color: inherit; text-decoration: none; }
 .carousel[data-dismissed] .commentary,
 .carousel[data-dismissed] .backdrop,
 .carousel[data-dismissed] .slide[data-pos="current"] .book3d-wrap { transition-duration: .4s; }
-/* While the commentary shows, taps don't navigate, so no arrow cursors */
+/* While the commentary shows, taps don't navigate, so no arrow cursors... */
 .carousel[data-commentary] .slide[data-pos] { cursor: default; }
+/* ...but the book in focus is always a link to its page */
+.carousel .slide--feature[data-pos="current"] { cursor: pointer; }
 .track[data-commentary] .slide[data-pos="current"] .book3d-wrap { filter: brightness(.18); transition-duration: .5s; }
 
 /* =============================================================================================
@@ -459,6 +461,14 @@ a { color: inherit; text-decoration: none; }
 .hover-arrow[data-mode="prev"] .hover-arrow__prev, .hover-arrow[data-mode="next"] .hover-arrow__next { opacity: 1; }
 /* the circle is the cursor there */
 .carousel[data-cursor], .carousel[data-cursor] .slide[data-pos] { cursor: none; }
+
+/* Mockup only: stands in for navigating to the book's page */
+.mock-toast {
+  position: absolute; left: 50%; bottom: 84px; z-index: 50; translate: -50% 6px; opacity: 0; pointer-events: none;
+  padding: 8px 14px; border-radius: 999px; background: var(--grey); color: var(--black); font-size: 13px; white-space: nowrap;
+  transition: opacity .2s ease-out, translate .2s ease-out;
+}
+.mock-toast[data-show] { opacity: 1; translate: -50% 0; }
 
 /* =============================================================================================
    12. "COMING SOON" STUB — context only, so you can see where the header ends
@@ -793,19 +803,20 @@ a { color: inherit; text-decoration: none; }
   }
 
   const slideEls = slides.map(buildSlide)
-  slideEls.forEach(function (el) {
+  slideEls.forEach(function (el, i) {
     track.appendChild(el)
     // Mark a slide "settled" when it finishes moving, so off-screen ones stop being painted
     el.addEventListener('transitionend', function (e) {
       if (e.target === el && e.propertyName === 'translate') el.setAttribute('data-settled', '')
     })
-    // Peeking books and the stack are clickable; the book in focus is left to its link
+    // Peeking books and the stack are clickable; the book in focus is a link to its page (in the app a
+    // real <Link>; the mockup can only say so)
     el.addEventListener('click', function (e) {
       e.preventDefault()
       const pos = el.dataset.pos
       if (pos === 'next' || pos.indexOf('stack-') === 0) go(current + 1)   // any stack book opens the first
       else if (pos === 'prev') go(current - 1)
-      else return
+      else { mockOpenBook(slides[i].feature); return }
       e.stopPropagation()
     })
   })
@@ -1019,7 +1030,7 @@ a { color: inherit; text-decoration: none; }
   let commentaryTimer = null
 
   // Mockup only: in the app this is a <Link> to the book's page
-  commentaryLink.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation() })
+  commentaryLink.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); mockOpenBook(slides[current].feature) })
 
   // A tap away from the text: fade it out softly and show the book again
   function dismissCommentary() {
@@ -1284,7 +1295,8 @@ a { color: inherit; text-decoration: none; }
   // I. INPUT
   //   tap/click right half → next, left half → previous (the book in focus and links excluded)
   //   swipe left/right, arrow keys, phone arrow buttons
-  //   while the design commentary shows: a tap away from the text dismisses it instead (Escape too)
+  //   while the design commentary shows: a tap on the book opens its page; a tap anywhere else away
+  //   from the text dismisses the commentary instead (Escape too)
   // ===========================================================================================
   function zoneFor(e) {
     if (commentary.hasAttribute('data-show')) return null   // taps dismiss the commentary instead
@@ -1307,7 +1319,9 @@ a { color: inherit; text-decoration: none; }
     if (e.target.closest('.controls, .commentary__link')) return
     e.stopPropagation()
     e.preventDefault()
-    if (!isOnCommentary(e)) dismissCommentary()
+    if (isOnCommentary(e)) return                                    // on the text: nothing
+    if (e.target.closest('.slide--feature[data-pos="current"]')) mockOpenBook(slides[current].feature)   // on the book: its page
+    else dismissCommentary()                                         // anywhere else: back to the book
   }, true)
   carousel.addEventListener('click', function (e) {
     const zone = zoneFor(e)
@@ -1386,6 +1400,19 @@ a { color: inherit; text-decoration: none; }
   // ===========================================================================================
   // J. MOCK-ONLY EXTRAS (not part of the design)
   // ===========================================================================================
+  // Stand-in for following a link to the book's page: a small note over the header
+  const mockToast = document.createElement('div')
+  mockToast.className = 'mock-toast'
+  mockToast.setAttribute('role', 'status')
+  document.querySelector('.hero').appendChild(mockToast)
+  let mockToastTimer = null
+  function mockOpenBook(feature) {
+    if (!feature) return
+    mockToast.textContent = 'Opens this book\u2019s page (' + feature.authors[0].name + ')'
+    mockToast.setAttribute('data-show', '')
+    clearTimeout(mockToastTimer)
+    mockToastTimer = setTimeout(function () { mockToast.removeAttribute('data-show') }, 1800)
+  }
   // Covers under "Coming Soon", for context
   const strip = document.getElementById('below-strip')
   features.concat(features).forEach(function (f) {
