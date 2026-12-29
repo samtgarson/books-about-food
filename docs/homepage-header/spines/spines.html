@@ -274,14 +274,15 @@ a { color: inherit; text-decoration: none; }
 
 /* =============================================================================================
    6. LANDING SHELF   (replaces the landing stack of the main mockup)
-   On the landing slide the featured books stand on a shelf with their spines showing, side by side,
-   with different thicknesses and heights. They are the same 3D books
+   On the landing slide the featured books stand side by side with their spines showing, with
+   different thicknesses and heights, on the bottom edge of the header (that edge is the shelf). They are the same 3D books
    as the carousel slides, turned 90° so the spine faces front, so choosing one "pulls it off the
    shelf": it turns to face you and slides to the centre, and the rest slide away.
    Script S works out where each spine stands and sets, per book:
      --shelf-x   where the spine's centre is, px from the carousel's left edge
      --sv        scale (the shelf size × this book's height variation)
-   and on the carousel: --shelf-b, how far the shelf's top edge is above the bottom of the track.
+   and on the site: --shelf-b, how far the bottom edge of the header is above the bottom of the track
+   (negative: the header's edge is below the track's).
    The spine is the one thing that is clickable; the rest of a book's box is click-through.
    ============================================================================================= */
 .slide--feature[data-pos^="stack"] {
@@ -304,9 +305,13 @@ a { color: inherit; text-decoration: none; }
 
 /* The book is hinged on its spine and turned 90°, so the spine face is square to the viewer; almost no
    perspective, so a spine is drawn the same size whatever the width of its cover */
-.slide[data-pos^="stack"] .book3d-wrap { perspective: 20000px; transition: translate .25s ease-out, perspective calc(var(--move) * 1s) var(--ease); }
+.slide[data-pos^="stack"] .book3d-wrap { perspective: 20000px; perspective-origin: 0 50%; transition: translate .25s ease-out, perspective calc(var(--move) * 1s) var(--ease), perspective-origin calc(var(--move) * 1s) var(--ease); }
 .slide[data-pos^="stack"] .book3d { transform-origin: 0 50%; transform: rotateX(0deg) rotateY(90deg); }
 .slide[data-pos^="stack"] .b3-spine { pointer-events: auto; cursor: pointer; }
+/* Only the spine is drawn on the shelf (the rest of the book is behind it, and its inside faces would show as thin
+   slivers at the top). They come back as soon as the book is pulled out, and go again after it has turned back. */
+.slide[data-pos^="stack"] .book3d > :not(.b3-spine),
+.slide[data-shelf-exit][data-pos^="off"] .book3d > :not(.b3-spine) { visibility: hidden; transition: visibility 0s linear calc(var(--move) * var(--turn-trail) * 1s); }
 /* Hovering a spine lifts the book a little */
 @media (hover: hover) {
   .slide[data-pos^="stack"]:hover { z-index: 30; }
@@ -315,23 +320,16 @@ a { color: inherit; text-decoration: none; }
 /* The books that stay on the shelf while another is chosen slide away still showing their spines
    (script D marks them; the mark is removed once they have arrived off screen) */
 .slide[data-shelf-exit][data-pos^="off"] .book3d { transform: rotateX(0deg) rotateY(90deg); }
-.slide[data-shelf-exit][data-pos^="off"] .book3d-wrap { perspective: 20000px; }
-.slide[data-pos="current"] .book3d-wrap { transition: filter .15s ease-out, perspective calc(var(--move) * 1s) var(--ease); }
+.slide[data-shelf-exit][data-pos^="off"] .book3d-wrap { perspective: 20000px; perspective-origin: 0 50%; }
+.slide[data-pos="current"] .book3d-wrap { transition: filter .15s ease-out, perspective calc(var(--move) * 1s) var(--ease), perspective-origin calc(var(--move) * 1s) var(--ease); }
 
-/* The shelf itself; fades in on the landing slide only */
-.shelf { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease-out; }
-.carousel[data-landing] .shelf { opacity: 1; transition-duration: .8s; transition-delay: .5s; }
-.shelf__glow { position: absolute; inset: 0; background: radial-gradient(60% 70% at 70% 55%, rgba(255, 204, 140, .075), rgba(255, 204, 140, 0) 70%); }
-.shelf__board {
-  position: absolute; height: 22px;
-  background: linear-gradient(180deg, #5a4d3e 0, #3b3129 22%, #241d17 70%, #181310 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 236, 205, .28), 0 18px 34px rgba(0, 0, 0, .55);
-}
-.shelf__board::after { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; background: linear-gradient(0deg, rgba(0,0,0,.34), rgba(0,0,0,0)); }   /* shadow where the books meet the shelf */
-
-/* Phones: the title sits at the top and the shelf runs along the bottom */
+/* Phones: the title sits at the top and the books run along the bottom */
 @container site (max-width: 639px) {
-  .slide.slide--title { justify-content: flex-start; padding-top: 14px; }
+  .slide.slide--title { justify-content: flex-start; padding-top: 30px; }
+}
+/* Tablet and desktop: the title sits at the foot of the header, on the same edge as the books */
+@container site (min-width: 640px) {
+  .slide.slide--title { justify-content: flex-end; padding: 0 0 52px; }
 }
 
 /* The spine face of the 3D book is drawn facing into the book, so from outside we see its back: flip it */
@@ -434,7 +432,7 @@ a { color: inherit; text-decoration: none; }
 .slide--title:not([data-pos="current"]) { pointer-events: none; }
 .title-copy { display: flex; flex-direction: column; gap: 16px; color: var(--white); pointer-events: none; transition: opacity .4s; }
 .title-copy p { margin: 0; }
-.title-copy h2 { margin: 0; font-size: 48px; line-height: 56px; font-weight: 400; max-width: 210px; }  /* phones: two lines */
+.title-copy h2 { margin: 0; font-size: 48px; line-height: 1.04; font-weight: 400; max-width: 210px; }  /* phones: two lines */
 .slide--title:not([data-pos="current"]) .title-copy { opacity: .1; }
 
 /* =============================================================================================
@@ -550,7 +548,7 @@ a { color: inherit; text-decoration: none; }
   .track { top: 64px; bottom: 0; }
   .slide--title { padding-top: 0; }
   .title-copy { max-width: 340px; }
-  .title-copy h2 { font-size: 64px; line-height: 77px; max-width: none; }
+  .title-copy h2 { font-size: 64px; line-height: 1.04; max-width: none; }
   .slide[data-pos="next"] { translate: calc(100cqw - 80px); }
   .slide--feature[data-pos="next"] { translate: calc(100cqw - 80px); }      /* peek 80px */
   .slide--feature[data-pos="prev"] { translate: calc(80px - var(--w)); }
@@ -716,7 +714,6 @@ __FONTS_CSS__
 
       <section class="hero" aria-label="Featured cookbooks" aria-roledescription="carousel">
         <div class="carousel" id="carousel">
-          <div class="shelf" id="shelf" aria-hidden="true"></div>
           <canvas class="backdrop" id="backdrop" aria-hidden="true"></canvas>
           <div class="track" id="track">
             <div class="commentary" id="commentary" aria-live="polite">
@@ -1231,7 +1228,6 @@ __FONTS_CSS__
 
   // Everything that follows the slide in focus
   function afterMove() {
-    carousel.toggleAttribute('data-landing', !!slides[current].isTitle)
     updateCredit()
     scheduleCommentary()
     updateBackdrop()
@@ -1285,13 +1281,7 @@ __FONTS_CSS__
   // =============================================================================================
   const SPINE_OPTIONS = { mode: 'guessed', logos: true, hVar: 1, tVar: 1 }
 
-  const shelf = document.getElementById('shelf')
   const spines = []                // one per book: { index, feature, slideEl, face, guess, logo, node, tm, sv }
-  const shelfBoard = document.createElement('div')
-  shelfBoard.className = 'shelf__board'
-  shelf.innerHTML = '<div class="shelf__glow"></div>'
-  shelf.appendChild(shelfBoard)
-
   slides.forEach(function (slide, index) {
     if (!slide.feature) return
     slideEls[index].style.setProperty('--i', spines.length)
@@ -1332,29 +1322,31 @@ __FONTS_CSS__
   }
 
   // ---- Where everything stands -------------------------------------------------------------------
-  // Spines stand side by side, right-aligned, scaled down if they don't fit; on tablet and desktop
-  // they may overlap the end of the title a little (the books are in front of it).
+  // The books stand side by side on the bottom edge of the header, right-aligned, as big as they can
+  // be: limited by the height of the header (below the nav, and below the title on phones) and by the
+  // width (on tablet and desktop they may cover the last 70px of the title; the books are in front).
   function layoutShelf() {
-    const W = carousel.clientWidth
+    const W = carousel.clientWidth, H = carousel.clientHeight
     if (!W || !spines.length) return
     applyThickness()
     const lg = W >= 1024, md = W >= 640
     const hBase = bookEls[0].querySelector('.book3d').offsetHeight
-    const baseScale = lg ? 1.18 : md ? .98 : .88
-    const rightEdge = W - (lg ? 56 : md ? 40 : 14)
+    const rightEdge = W - (lg ? 48 : md ? 32 : 14)
     const gap = Math.max(1, Math.round(hBase / 300))
-    const trackH = track.offsetHeight
-    const B = Math.round(trackH * .06 + 16)
-    site.style.setProperty('--shelf-b', B + 'px')
-    const baseline = track.offsetTop + trackH - B
+    // the header's bottom edge is the floor: --shelf-b is how far that is above the bottom of the track
+    site.style.setProperty('--shelf-b', (track.offsetTop + track.offsetHeight - H) + 'px')
 
-    let leftLimit = 14   // phones: the title is above the shelf
+    let leftLimit = 14   // phones: the title is above the books
+    let topLimit = 64 + 56
+    const heading = document.querySelector('.slide--title h2')
+    const range = document.createRange()
+    range.selectNodeContents(heading)
+    const text = range.getBoundingClientRect()
     if (md) {
       const gutter = parseFloat(getComputedStyle(carousel).getPropertyValue('--gutter')) || 20
-      const heading = document.querySelector('.slide--title h2')
-      const range = document.createRange()
-      range.selectNodeContents(heading)
-      leftLimit = gutter + range.getBoundingClientRect().width - 70   // the shelf may cover the last 70px of the title
+      leftLimit = gutter + text.width - 70   // the books may cover the last 70px of the title
+    } else {
+      topLimit = text.bottom - carousel.getBoundingClientRect().top + 18   // phones: below the title
     }
 
     const items = spines.map(function (e) {
@@ -1362,7 +1354,8 @@ __FONTS_CSS__
       return { e: e, w: e.face.offsetWidth * sv, sv: sv }
     })
     const sum = items.reduce(function (t, it) { return t + it.w }, 0)
-    const s = Math.min(baseScale, (rightEdge - leftLimit - gap * (items.length - 1)) / sum)
+    const tallest = items.reduce(function (t, it) { return Math.max(t, it.sv) }, 0)
+    const s = Math.min((H - topLimit) / (hBase * tallest), (rightEdge - leftLimit - gap * (items.length - 1)) / sum)
     const total = s * sum + gap * (items.length - 1)
     let x = rightEdge - total
     items.forEach(function (it) {
@@ -1371,7 +1364,6 @@ __FONTS_CSS__
       it.e.slideEl.style.setProperty('--sv', (s * it.sv).toFixed(4))
       x += w + gap
     })
-    shelfBoard.style.cssText = 'left:' + Math.max(0, rightEdge - total - 40).toFixed(1) + 'px;right:0;top:' + baseline.toFixed(1) + 'px'
   }
 
   // ---- Stand-in covers -------------------------------------------------------------------------------
@@ -1502,7 +1494,6 @@ __FONTS_CSS__
     if (slides[target].isTitle && current !== target && current !== 1) {
       busy = true
       current = target
-      carousel.toggleAttribute('data-landing', true)
       updateCredit()
       scheduleCommentary()
       updateBackdrop()
