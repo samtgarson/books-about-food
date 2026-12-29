@@ -633,7 +633,7 @@ a { color: inherit; text-decoration: none; }
 .tuner__foot .tuner__btn { flex: 1; }
 .tuner__status { padding: 0 12px 10px; color: var(--chrome-muted); min-height: 1em; }
 
-/* Typefaces for the spines (embedded, SIL OFL: Inter Tight, Playfair Display, Fraunces, DM Sans, Jost, Bebas Neue, Cormorant Garamond, Space Grotesk) */
+/* Typefaces for the spines (embedded, SIL OFL: Inter Tight, Playfair Display, Fraunces, Allo, Jost, Bebas Neue, Cormorant Garamond, Space Grotesk) */
 __FONTS_CSS__
 /* =============================================================================================
    S. SPINES
@@ -649,7 +649,8 @@ __FONTS_CSS__
   position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size;
   background: var(--sbg); color: var(--sfg);
   box-shadow: inset 1px 0 0 rgba(0, 0, 0, .16), inset -1px 0 0 rgba(0, 0, 0, .16);   /* just the spine's edges */
-  font-family: 'DM Sans', sans-serif;
+  font-family: 'Allo', sans-serif;
+  font-variation-settings: 'ROND' var(--sr, 50);
 }
 .spine__ink {
   position: absolute; left: 0; right: 0; top: 6cqh; z-index: 1;
@@ -661,7 +662,7 @@ __FONTS_CSS__
 .spine__logo   { position: absolute; left: 50%; bottom: 5cqw; width: 56cqw; max-height: 30cqw; object-fit: contain; translate: -50% 0; z-index: 1; }
 
 /* Two typefaces, standing in for the cover's own: a sans and a serif; upper case if the cover's title is */
-.spine--sans  .spine__title { font-family: 'DM Sans', sans-serif; font-weight: var(--sw, 500); letter-spacing: -.005em; }
+.spine--sans  .spine__title { font-family: 'Allo', sans-serif; font-variation-settings: 'ROND' var(--sr, 50); font-weight: var(--sw, 500); letter-spacing: -.005em; }
 .spine--serif .spine__title { font-family: 'Fraunces', serif; font-weight: var(--sw, 600); letter-spacing: 0; }
 .spine--upper .spine__title { text-transform: uppercase; letter-spacing: .06em; }
 
@@ -777,7 +778,7 @@ __FONTS_CSS__
   // ===========================================================================================
   const features = [
     { title: 'Pick Your Bottles', tm: 1.0, sv: 1.0,
-      spine: { font: 'sans', weight: 300 },   // guessed: stand-in for a vision step at upload
+      spine: { font: 'sans', weight: 300, round: 100 },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_1__',   // dummy mark standing in for the publisher's logo (Quadrille)
       cover: { src: 'data:image/jpeg;base64,__COVER_1__', width: 800, height: 1242 }, back: '#c0bbac', href: '#',
       palette: ["#f4ecdb"],
@@ -805,14 +806,14 @@ __FONTS_CSS__
       designCommentary: 'The cover borrows its colour from the illustrations, making them spill out into a sea of book. The type is set all around the dish, grounding the graphics in a tight visual offset.',
       authors: [{ name: 'David Davani', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'More Than Sweet', tm: 0.875, sv: 0.9,
-      spine: { font: 'sans', weight: 400 },   // guessed: stand-in for a vision step at upload
+      spine: { font: 'sans', weight: 400, round: 30 },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_3__',   // dummy mark standing in for the publisher's logo (Hardie Grant)
       cover: { src: 'data:image/jpeg;base64,__COVER_5__', width: 800, height: 1047 }, back: '#bab7a1', href: '#',
       palette: ["#ebe5c3"],
       designCommentary: 'Three ridged desserts drift across the linen like specimens in a collector\'s drawer. All that space lets each part be considered rather than devoured.',
       authors: [{ name: 'Marie Frank', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'Marseille', tm: 1.0, sv: 0.97,
-      spine: { font: 'sans', weight: 800, upper: true },   // guessed: stand-in for a vision step at upload
+      spine: { font: 'sans', weight: 800, round: 70, upper: true },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_1__',   // dummy mark standing in for the publisher's logo (Quadrille)
       cover: { src: 'data:image/jpeg;base64,__COVER_6__', width: 800, height: 976 }, back: '#a9986c', href: '#',
       palette: ["#f59937", "#fbe673"],
@@ -1018,7 +1019,7 @@ __FONTS_CSS__
   }
 
   // ---- Building a spine ------------------------------------------------------------------------
-  // spec = { title, author, font ('sans' | 'serif'), weight (100-900, both typefaces are variable), upper, bg, fg, logo }
+  // spec = { title, author, font ('sans' | 'serif'), weight (100-900) and, for the sans, round (0-100); both typefaces are variable, upper, bg, fg, logo }
   function buildSpine(spec) {
     const el = document.createElement('div')
     el.className = 'spine spine--' + spec.font + (spec.upper ? ' spine--upper' : '')
@@ -1040,6 +1041,7 @@ __FONTS_CSS__
     el.style.setProperty('--sbg', spec.bg)
     el.style.setProperty('--sfg', spec.fg)
     el.style.setProperty('--sacc', spec.accent)
+    if (spec.round != null) el.style.setProperty('--sr', spec.round)   // Allo only: roundness 0 (sharp) to 100 (round)
     if (spec.weight) el.style.setProperty('--sw', spec.weight)   // variable typefaces: any weight 100-900
   }
 
@@ -1264,10 +1266,10 @@ __FONTS_CSS__
       const ink = readableOn(f.back)
       return { title: f.title, author: f.authors[0].name, font: 'sans', upper: false, bg: f.back, fg: ink, ink: ink, logo: null }
     }
-    return { title: f.title, author: f.authors[0].name, font: f.spine.font, weight: f.spine.weight, upper: !!f.spine.upper, bg: g.bg, fg: g.fg, ink: g.ink, logo: SPINE_OPTIONS.logos ? e.logo : null }
+    return { title: f.title, author: f.authors[0].name, font: f.spine.font, weight: f.spine.weight, round: f.spine.round, upper: !!f.spine.upper, bg: g.bg, fg: g.fg, ink: g.ink, logo: SPINE_OPTIONS.logos ? e.logo : null }
   }
 
-  const FONT_LOADS = { sans: '500 20px "DM Sans"', serif: '600 20px "Fraunces"' }
+  const FONT_LOADS = { sans: '500 20px "Allo"', serif: '600 20px "Fraunces"' }
 
   // (Re)build the spine design on every book, then fit its lettering
   function paintSpines() {
@@ -1342,7 +1344,7 @@ __FONTS_CSS__
     const canvas = document.createElement('canvas')
     canvas.width = W; canvas.height = H
     const ctx = canvas.getContext('2d')
-    const p = f.placeholder, serif = f.spine.font === 'serif', family = serif ? '"Fraunces"' : '"DM Sans"', weight = serif ? 600 : 500
+    const p = f.placeholder, serif = f.spine.font === 'serif', family = serif ? '"Fraunces"' : '"Allo"', weight = serif ? 600 : 500
     ctx.fillStyle = p.bg
     ctx.fillRect(0, 0, W, H)
     ctx.globalAlpha = .2
@@ -1368,10 +1370,10 @@ __FONTS_CSS__
     lines = wrap()
     while ((lines.length > 3 || lines.some(function (l) { return ctx.measureText(l).width > maxWidth })) && size > 24) { size -= 4; lines = wrap() }
     lines.forEach(function (l, i) { ctx.fillText(l, margin, margin + i * size * 1.08) })
-    ctx.font = '500 ' + W * .036 + 'px "DM Sans"'
+    ctx.font = '500 ' + W * .036 + 'px "Allo"'
     ctx.fillText(f.authors[0].name.toUpperCase(), margin, H - margin - W * .036)
     ctx.globalAlpha = .55
-    ctx.font = '500 ' + W * .026 + 'px "DM Sans"'
+    ctx.font = '500 ' + W * .026 + 'px "Allo"'
     ctx.fillText('PLACEHOLDER COVER', margin, H - margin - W * .036 - W * .05)
     return canvas.toDataURL('image/jpeg', .88)
   }
