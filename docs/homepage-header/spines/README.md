@@ -3,7 +3,8 @@
 A variant of the homepage header (see the main [README](../README.md) and [mockup](../mockup.html)) that opens on a **shelf of book spines** instead of a stack of covers. Everything after the landing slide is the same as the main mockup. This is an exploration, not a spec.
 
 - **Source:** [`spines.html`](./spines.html), built from the main mockup. Script section **S** (and **S0**) holds everything new. Run `python3 docs/homepage-header/spines/build-spines.py [covers-folder]` to get a viewable copy.
-- **Landing slide:** the featured books stand spine-out on a shelf with different thicknesses and heights, among a few decorative placeholder books (invented titles, no covers). Choosing a spine pulls that book off the shelf: it turns to face you and slides to the centre, and the rest slide away still showing their spines.
+- **Landing slide:** "Featured cookbooks" (no date). The featured books stand spine-out on a shelf with different thicknesses and heights; on tablet and desktop the shelf may cover the end of the title a little. Choosing a spine pulls that book off the shelf: it turns to face you and slides to the centre, and the rest slide away still showing their spines. **Every book on the shelf is a book in the carousel.**
+- **Placeholder books.** Only five covers were supplied, so five of the ten books (invented titles, marked "placeholder" in the dev panel) have a plain generated cover, drawn on a canvas from a title, an author and two colours, so they can be opened like the rest. Replace them with real books and nothing else changes.
 - **The shelf is the 3D books turned 90°.** The landing slide is the same carousel as before with the stack positions (`stack-1…5`) restyled as shelf positions, so the pull-out is just the existing slide transition.
 
 ## What is guessed, and how
@@ -25,4 +26,4 @@ The colour guess ran on all five covers in the mockup and looked right on each, 
 
 - Real publisher logos and a real page count / height per book.
 - A phone check on a real device (only tested in Chromium at desktop, tablet and phone widths).
-- Spines for books with no cover (they'd need a fallback colour).
+- Spines for books with no cover (the placeholder books here get a generated one; a real fallback would be needed).

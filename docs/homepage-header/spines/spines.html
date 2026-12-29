@@ -275,7 +275,7 @@ a { color: inherit; text-decoration: none; }
 /* =============================================================================================
    6. LANDING SHELF   (replaces the landing stack of the main mockup)
    On the landing slide the featured books stand on a shelf with their spines showing, side by side,
-   with different thicknesses and heights, among a few decorative books. They are the same 3D books
+   with different thicknesses and heights. They are the same 3D books
    as the carousel slides, turned 90° so the spine faces front, so choosing one "pulls it off the
    shelf": it turns to face you and slides to the centre, and the rest slide away.
    Script S works out where each spine stands and sets, per book:
@@ -295,6 +295,11 @@ a { color: inherit; text-decoration: none; }
 .slide--feature[data-pos="stack-3"] { z-index: 23; }
 .slide--feature[data-pos="stack-4"] { z-index: 24; }
 .slide--feature[data-pos="stack-5"] { z-index: 25; }
+.slide--feature[data-pos="stack-6"] { z-index: 26; }
+.slide--feature[data-pos="stack-7"] { z-index: 27; }
+.slide--feature[data-pos="stack-8"] { z-index: 28; }
+.slide--feature[data-pos="stack-9"] { z-index: 29; }
+.slide--feature[data-pos="stack-10"] { z-index: 30; }
 .slide--feature.pulled { z-index: 40 !important; }                                   /* the chosen book stays in front while the others leave */
 
 /* The book is hinged on its spine and turned 90°, so the spine face is square to the viewer; almost no
@@ -313,7 +318,7 @@ a { color: inherit; text-decoration: none; }
 .slide[data-shelf-exit][data-pos^="off"] .book3d-wrap { perspective: 20000px; }
 .slide[data-pos="current"] .book3d-wrap { transition: filter .15s ease-out, perspective calc(var(--move) * 1s) var(--ease); }
 
-/* The shelf itself and the decorative books on it; fades in on the landing slide only */
+/* The shelf itself; fades in on the landing slide only */
 .shelf { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease-out; }
 .carousel[data-landing] .shelf { opacity: 1; transition-duration: .8s; transition-delay: .5s; }
 .shelf__glow { position: absolute; inset: 0; background: radial-gradient(60% 70% at 70% 55%, rgba(255, 204, 140, .075), rgba(255, 204, 140, 0) 70%); }
@@ -323,10 +328,6 @@ a { color: inherit; text-decoration: none; }
   box-shadow: inset 0 1px 0 rgba(255, 236, 205, .28), 0 18px 34px rgba(0, 0, 0, .55);
 }
 .shelf__board::after { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; background: linear-gradient(0deg, rgba(0,0,0,.34), rgba(0,0,0,0)); }   /* shadow where the books meet the shelf */
-.shelf__book { position: absolute; }
-.shelf__book .spine { filter: brightness(.82); }
-.shelf__flat { position: absolute; }
-.shelf__flat > .spine { position: absolute; left: 0; top: 0; transform-origin: 0 0; filter: brightness(.82); }
 
 /* Phones: the title sits at the top and the shelf runs along the bottom */
 @container site (max-width: 639px) {
@@ -339,11 +340,8 @@ a { color: inherit; text-decoration: none; }
 /* A standing book casts no shadow down through the shelf */
 .slide[data-pos^="stack"] .b3-back { box-shadow: none; }
 
-/* Decorative books can't be chosen */
-.shelf__book, .shelf__flat { pointer-events: auto; cursor: default; }
 /* When the page loads the books are set on the shelf one after another */
 .carousel[data-intro] .slide[data-pos^="stack"] .book3d-wrap { animation: shelf-in .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
-.carousel[data-intro] .shelf__book, .carousel[data-intro] .shelf__flat { animation: shelf-in .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: .2s; }
 @keyframes shelf-in { from { opacity: 0; translate: 0 -24px; } }
 @media (prefers-reduced-motion: reduce) { .carousel[data-intro] * { animation: none !important; } }
 
@@ -716,7 +714,7 @@ __FONTS_CSS__
         </div>
       </nav>
 
-      <section class="hero" aria-label="Today's Specials" aria-roledescription="carousel">
+      <section class="hero" aria-label="Featured cookbooks" aria-roledescription="carousel">
         <div class="carousel" id="carousel">
           <div class="shelf" id="shelf" aria-hidden="true"></div>
           <canvas class="backdrop" id="backdrop" aria-hidden="true"></canvas>
@@ -770,7 +768,7 @@ __FONTS_CSS__
   // ===========================================================================================
   // A. DATA
   // Shaped like what the app has for each featured book (see README → Data):
-  //   title, tm, sv, spine, logo: see script S (spines + shelf)
+  //   title, tm, sv, spine, logo, placeholder: see script S (spines + shelf)
   //   cover   book.cover (Image: src, width, height) — width/height give the 3D book its ratio
   //   back    book.backgroundColor (generated from the cover) — boards + spine
   //   palette book.colors (book.palette, generated from the cover: 1–4 colours, most used first)
@@ -781,6 +779,14 @@ __FONTS_CSS__
   // Placeholder content: covers supplied for the mockup, commentary written as examples.
   // ===========================================================================================
   const features = [
+    { title: 'Salt & Smoke', tm: 0.78, sv: 0.84,
+      spine: { font: 'sans', upper: true },
+      placeholder: { bg: '#33402f', fg: '#ecdcb8' },   // no cover: a plain one is drawn (script S) from these colours
+      logo: null,
+      cover: { src: '', width: 800, height: 1060 }, back: '#33402f', href: '#',
+      palette: ['#33402f'],
+      designCommentary: 'Placeholder book: no real cover or commentary yet.',
+      authors: [{ name: 'R. Okafor', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'Spiced', tm: 1.0, sv: 1.0,
       spine: { font: 'sans', upper: true },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_1__',   // the publisher's uploaded logo (placeholder marks)
@@ -788,6 +794,14 @@ __FONTS_CSS__
       palette: ['#7e1951', '#d874a8', '#ac5534', '#e0a3c4'],
       designCommentary: 'Bold colour blocking that feels as layered as the spice blends inside.',
       authors: [{ name: 'Priya Mani', bg: '#d670a6', fg: '#1d1d1b' }] },
+    { title: 'The Slow Table', tm: 0.98, sv: 0.98,
+      spine: { font: 'serif' },
+      placeholder: { bg: '#4b2b2e', fg: '#ecc9a2' },   // no cover: a plain one is drawn (script S) from these colours
+      logo: null,
+      cover: { src: '', width: 800, height: 1090 }, back: '#4b2b2e', href: '#',
+      palette: ['#4b2b2e'],
+      designCommentary: 'Placeholder book: no real cover or commentary yet.',
+      authors: [{ name: 'M. Ellery', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'Kitchening', tm: 1.12, sv: 0.93,
       spine: { font: 'serif', upper: true },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_2__',   // the publisher's uploaded logo (placeholder marks)
@@ -802,6 +816,14 @@ __FONTS_CSS__
       palette: ['#e01d23', '#eb1b21', '#e9ece4', '#7f0f10'],
       designCommentary: 'One plate, one colour, one big serif: a cover as quick and satisfying as the recipes.',
       authors: [{ name: 'Caroline Griffiths', bg: '#ed7656', fg: '#1d1d1b' }] },
+    { title: 'Brine', tm: 0.68, sv: 0.78,
+      spine: { font: 'sans', upper: true },
+      placeholder: { bg: '#dad2bf', fg: '#27332c' },   // no cover: a plain one is drawn (script S) from these colours
+      logo: null,
+      cover: { src: '', width: 800, height: 1010 }, back: '#dad2bf', href: '#',
+      palette: ['#dad2bf'],
+      designCommentary: 'Placeholder book: no real cover or commentary yet.',
+      authors: [{ name: 'T. Haldane', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'Japanese Bakehouse', tm: 1.0, sv: 0.97,
       spine: { font: 'sans' },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_3__',   // the publisher's uploaded logo (placeholder marks)
@@ -809,19 +831,35 @@ __FONTS_CSS__
       palette: ['#014842', '#045850', '#00453e', '#046d67'],
       designCommentary: 'A single loaf in raking light. Calm, precise and quietly confident.',
       authors: [{ name: 'Satoshi Narusawa', bg: '#c7e171', fg: '#1d1d1b' }] },
+    { title: 'Orchard Year', tm: 1.1, sv: 0.93,
+      spine: { font: 'serif' },
+      placeholder: { bg: '#2d3f59', fg: '#f2dba3' },   // no cover: a plain one is drawn (script S) from these colours
+      logo: null,
+      cover: { src: '', width: 800, height: 1100 }, back: '#2d3f59', href: '#',
+      palette: ['#2d3f59'],
+      designCommentary: 'Placeholder book: no real cover or commentary yet.',
+      authors: [{ name: 'J. Anwar', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'The Modern Pie Maker', tm: 0.92, sv: 0.9,
       spine: { font: 'sans', upper: true },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_4__',   // the publisher's uploaded logo (placeholder marks)
       cover: { src: 'data:image/jpeg;base64,__COVER_5__', width: 800, height: 1026 }, back: '#cfc7bb', href: '#',
       palette: ['#d5cdc0'],
       designCommentary: 'Copper foil and an art deco crust turn the humble pie into a centrepiece.',
-      authors: [{ name: 'Calum Franklin', bg: '#ddd8d1', fg: '#1d1d1b' }] }
+      authors: [{ name: 'Calum Franklin', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Crumb', tm: 0.76, sv: 0.88,
+      spine: { font: 'sans', upper: true },
+      placeholder: { bg: '#c9573b', fg: '#f8ecde' },   // no cover: a plain one is drawn (script S) from these colours
+      logo: null,
+      cover: { src: '', width: 800, height: 1070 }, back: '#c9573b', href: '#',
+      palette: ['#c9573b'],
+      designCommentary: 'Placeholder book: no real cover or commentary yet.',
+      authors: [{ name: 'S. Delacroix', bg: '#ddd8d1', fg: '#1d1d1b' }] }
   ]
 
   // Slide 0 is the landing slide; slides 1…n-1 are books
   const slides = [{ isTitle: true }].concat(features.map(function (f) { return { feature: f } }))
   const n = slides.length
-  const STACK_SIZE = 5              // books on the landing shelf (named stack-1…stack-5)
+  const STACK_SIZE = features.length   // every book is on the landing shelf (named stack-1…stack-N)
   const COMMENTARY_IDLE_MS = 1200        // idle time after a book settles before its design commentary shows
   let current = 0
   let busy = false                  // true while a loop-around sequence (D) is running
@@ -856,12 +894,6 @@ __FONTS_CSS__
     return el
   }
 
-  function todayLabel() {
-    const d = new Date()
-    return d.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + d.getDate() + ' ' +
-      d.toLocaleDateString('en-GB', { month: 'short' })
-  }
-
   // The 3D book: one element per face (see CSS section 7). Order matters only for readability;
   // depth sorting is done by the browser in 3D.
   function book3d(feature) {
@@ -889,8 +921,7 @@ __FONTS_CSS__
     el.href = '#'
     if (slide.isTitle) {
       el.className = 'slide slide--title'
-      el.innerHTML = '<div class="title-copy"><p class="all-caps"></p><h2>Today’s Specials</h2></div>'
-      el.querySelector('p').textContent = todayLabel()
+      el.innerHTML = '<div class="title-copy"><h2>Featured cookbooks</h2></div>'
       return el
     }
     const f = slide.feature
@@ -1246,29 +1277,16 @@ __FONTS_CSS__
   //     it would be one small field on the book, filled in by a vision model at upload time (or picked by
   //     an editor) and editable in the CMS. Every spine otherwise has the same layout.
   //   - publisher mark: the publisher's uploaded logo, turned into a one-colour stencil (stencilLogo)
-  //   - thickness and height: not known today; the mockup varies them by hand (feature.tm / sv /
-  //     filler.hv). A real page count would give true thickness.
-  // The decorative books are placeholders: invented titles, no covers, there to make a shelf.
+  //   - thickness and height: not known today; the mockup varies them by hand (feature.tm / sv). A real
+  //     page count would give true thickness.
+  // Every book on the shelf is a book in the carousel. Five have the real covers supplied for the mockup;
+  // the other five (marked `placeholder`) have invented titles and a generated stand-in cover (below), so
+  // the shelf has enough books to look like one.
   // =============================================================================================
-  const SHELF_FILLERS = [
-    { title: 'Salt & Smoke', author: 'R. Okafor', font: 'sans', upper: true, bg: '#33402f', fg: '#ecdcb8', tm: .78, hv: .84 },
-    { title: 'The Slow Table', author: 'M. Ellery', font: 'serif', bg: '#4b2b2e', fg: '#ecc9a2', tm: .98, hv: .98 },
-    { title: 'Brine', author: 'T. Haldane', font: 'sans', upper: true, bg: '#dad2bf', fg: '#27332c', tm: .68, hv: .78 },
-    { title: 'Orchard Year', author: 'J. Anwar', font: 'serif', bg: '#2d3f59', fg: '#f2dba3', tm: 1.1, hv: .93 },
-    { title: 'Crumb', author: 'S. Delacroix', font: 'sans', upper: true, bg: '#c9573b', fg: '#f8ecde', tm: .76, hv: .88 }
-  ]
-  const SHELF_PILE = [   // a few books lying flat at the end of the shelf
-    { title: 'Grain', author: 'L. Voss', font: 'sans', upper: true, bg: '#26423b', fg: '#e7d7aa', tm: .8, len: .5 },
-    { title: 'A Year of Pickles', author: 'N. Barros', font: 'serif', bg: '#b8493b', fg: '#f6e2cf', tm: .72, len: .44 },
-    { title: 'Simmer', author: 'P. Lindqvist', font: 'sans', bg: '#e1d6bd', fg: '#2c3a31', tm: .86, len: .47 }
-  ]
-  const SHELF_PATTERN = ['f', 'b', 'f', 'b', 'b', 'f', 'b', 'f', 'b', 'f', 'P']   // b = featured book, f = decorative, P = the flat pile
-  const SPINE_OPTIONS = { mode: 'guessed', logos: true, fillers: true, hVar: 1, tVar: 1 }
+  const SPINE_OPTIONS = { mode: 'guessed', logos: true, hVar: 1, tVar: 1 }
 
   const shelf = document.getElementById('shelf')
-  const spines = []                // one per featured book: { index, feature, slideEl, face, guess, logo, node }
-  const fillerNodes = []           // decorative upright books: { data, host }
-  const pileNodes = []             // decorative flat books
+  const spines = []                // one per book: { index, feature, slideEl, face, guess, logo, node, tm, sv }
   const shelfBoard = document.createElement('div')
   shelfBoard.className = 'shelf__board'
   shelf.innerHTML = '<div class="shelf__glow"></div>'
@@ -1284,7 +1302,7 @@ __FONTS_CSS__
 
   function specFor(e) {
     const f = e.feature, g = e.guess
-    if (SPINE_OPTIONS.mode === 'plain' || !g) {   // the baseline to compare against: the book's colour and white lettering
+    if (SPINE_OPTIONS.mode === 'plain' || !g) {   // the baseline to compare against: the book's colour and a plain title
       const ink = readableOn(f.back)
       return { title: f.title, author: f.authors[0].name, font: 'sans', upper: false, bg: f.back, fg: ink, ink: ink, logo: null }
     }
@@ -1293,7 +1311,7 @@ __FONTS_CSS__
 
   const FONT_LOADS = { sans: '500 20px "DM Sans"', serif: '600 20px "Fraunces"' }
 
-  // (Re)build the spine design on every featured book, then fit its lettering
+  // (Re)build the spine design on every book, then fit its lettering
   function paintSpines() {
     spines.forEach(function (e) {
       const spec = specFor(e)
@@ -1314,15 +1332,15 @@ __FONTS_CSS__
   }
 
   // ---- Where everything stands -------------------------------------------------------------------
+  // Spines stand side by side, right-aligned, scaled down if they don't fit; on tablet and desktop
+  // they may overlap the end of the title a little (the books are in front of it).
   function layoutShelf() {
     const W = carousel.clientWidth
     if (!W || !spines.length) return
     applyThickness()
     const lg = W >= 1024, md = W >= 640
     const hBase = bookEls[0].querySelector('.book3d').offsetHeight
-    const tBase = spines[0].face.offsetWidth / (1 + (spines[0].tm - 1) * SPINE_OPTIONS.tVar)
-    const baseScale = lg ? 1.08 : md ? .95 : .74
-    const leftLimit = lg ? 620 : md ? 360 : 14
+    const baseScale = lg ? 1.18 : md ? .98 : .88
     const rightEdge = W - (lg ? 56 : md ? 40 : 14)
     const gap = Math.max(1, Math.round(hBase / 300))
     const trackH = track.offsetHeight
@@ -1330,141 +1348,107 @@ __FONTS_CSS__
     site.style.setProperty('--shelf-b', B + 'px')
     const baseline = track.offsetTop + trackH - B
 
-    function item(kind, data, w, h) { return { kind: kind, data: data, w: w, h: h } }
-    function sequence(withFillers, withPile) {
-      const out = []
-      let b = 0, f = 0
-      SHELF_PATTERN.forEach(function (p) {
-        if (p === 'b' && b < spines.length) {
-          const e = spines[b++]
-          const sv = 1 - (1 - e.sv) * SPINE_OPTIONS.hVar
-          out.push(item('book', e, e.face.offsetWidth * sv, hBase * sv))
-        } else if (p === 'f' && withFillers && f < SHELF_FILLERS.length) {
-          const d = SHELF_FILLERS[f++]
-          out.push(item('filler', d, tBase * (1 + (d.tm - 1) * SPINE_OPTIONS.tVar), hBase * (1 - (1 - d.hv) * SPINE_OPTIONS.hVar)))
-        } else if (p === 'P' && withPile) {
-          let w = 0
-          SHELF_PILE.forEach(function (d) { w = Math.max(w, d.len * hBase) })
-          out.push(item('pile', SHELF_PILE, w, 0))
-        }
-      })
-      while (b < spines.length) { const e = spines[b++]; out.push(item('book', e, e.face.offsetWidth * e.sv, hBase * e.sv)) }
-      return out
-    }
-    function fitOf(items) {
-      const sum = items.reduce(function (t, it) { return t + it.w }, 0)
-      return (rightEdge - leftLimit - gap * (items.length - 1)) / (baseScale * sum)
+    let leftLimit = 14   // phones: the title is above the shelf
+    if (md) {
+      const gutter = parseFloat(getComputedStyle(carousel).getPropertyValue('--gutter')) || 20
+      const heading = document.querySelector('.slide--title h2')
+      const range = document.createRange()
+      range.selectNodeContents(heading)
+      leftLimit = gutter + range.getBoundingClientRect().width - 70   // the shelf may cover the last 70px of the title
     }
 
-    let withFillers = SPINE_OPTIONS.fillers, withPile = SPINE_OPTIONS.fillers
-    let items = sequence(withFillers, withPile)
-    while (fitOf(items) < .86 && (withPile || withFillers)) {   // not enough room: lose the pile, then the decorative books
-      if (withPile) withPile = false
-      else withFillers = false
-      items = sequence(withFillers, withPile)
-    }
-    const s = baseScale * Math.min(1, fitOf(items))
-    const total = s * items.reduce(function (t, it) { return t + it.w }, 0) + gap * (items.length - 1)
-    let x = leftLimit + Math.max(0, (rightEdge - leftLimit - total) / 2)   // centred in the space to the right of the title
-
-    fillerNodes.forEach(function (n) { n.host.style.display = 'none' })
-    pileNodes.forEach(function (n) { n.style.display = 'none' })
+    const items = spines.map(function (e) {
+      const sv = 1 - (1 - e.sv) * SPINE_OPTIONS.hVar
+      return { e: e, w: e.face.offsetWidth * sv, sv: sv }
+    })
+    const sum = items.reduce(function (t, it) { return t + it.w }, 0)
+    const s = Math.min(baseScale, (rightEdge - leftLimit - gap * (items.length - 1)) / sum)
+    const total = s * sum + gap * (items.length - 1)
+    let x = rightEdge - total
     items.forEach(function (it) {
       const w = it.w * s
-      if (it.kind === 'book') {
-        const sv = it.h / hBase
-        it.data.slideEl.style.setProperty('--shelf-x', (x + w / 2).toFixed(1))
-        it.data.slideEl.style.setProperty('--sv', (s * sv).toFixed(4))
-      } else if (it.kind === 'filler') {
-        const n = fillerNodes.filter(function (m) { return m.data === it.data })[0]
-        if (n) {
-          n.host.style.cssText = 'display:block;left:' + x.toFixed(1) + 'px;top:' + (baseline - it.h * s).toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + (it.h * s).toFixed(1) + 'px'
-        }
-      } else {
-        let up = 0
-        pileNodes.forEach(function (flat, i) {
-          const d = SHELF_PILE[i], len = d.len * hBase * s, thick = tBase * (1 + (d.tm - 1) * SPINE_OPTIONS.tVar) * s
-          const nudge = [0, 9, -5][i] * s
-          up += thick
-          flat.style.cssText = 'display:block;left:' + (x + nudge).toFixed(1) + 'px;top:' + (baseline - up).toFixed(1) + 'px;width:' + len.toFixed(1) + 'px;height:' + thick.toFixed(1) + 'px'
-          const inner = flat.firstChild   // an upright spine turned a quarter turn anticlockwise, so its title reads left to right
-          inner.style.width = thick.toFixed(1) + 'px'
-          inner.style.height = len.toFixed(1) + 'px'
-          inner.style.top = thick.toFixed(1) + 'px'
-          inner.style.transform = 'rotate(-90deg)'
-        })
-      }
+      it.e.slideEl.style.setProperty('--shelf-x', (x + w / 2).toFixed(1))
+      it.e.slideEl.style.setProperty('--sv', (s * it.sv).toFixed(4))
       x += w + gap
     })
-    const boardLeft = Math.max(0, leftLimit + Math.max(0, (rightEdge - leftLimit - total) / 2) - 40)
-    shelfBoard.style.cssText = 'left:' + boardLeft.toFixed(1) + 'px;right:0;top:' + baseline.toFixed(1) + 'px'
+    shelfBoard.style.cssText = 'left:' + Math.max(0, rightEdge - total - 40).toFixed(1) + 'px;right:0;top:' + baseline.toFixed(1) + 'px'
   }
 
-  // ---- Decorative books ----------------------------------------------------------------------------
-  function buildFillers() {
-    const hBase = bookEls[0].querySelector('.book3d').offsetHeight || 400
-    const tBase = spines[0].face.offsetWidth || 50
-    SHELF_FILLERS.forEach(function (d) {
-      const host = document.createElement('div')
-      host.className = 'shelf__book'
-      host.style.display = 'none'
-      const node = buildSpine({ title: d.title, author: d.author, font: d.font, upper: d.upper, bg: d.bg, fg: d.fg, logo: null })
-      host.appendChild(node)
-      shelf.appendChild(host)
-      fillerNodes.push({ data: d, host: host, node: node, aspect: (hBase * d.hv) / (tBase * d.tm) })
-    })
-    SHELF_PILE.forEach(function (d) {
-      const flat = document.createElement('div')
-      flat.className = 'shelf__flat'
-      flat.style.display = 'none'
-      const holder = document.createElement('div')
-      holder.className = 'shelf__flatspine'
-      holder.style.cssText = 'position:absolute;left:0;transform-origin:0 0'
-      holder.appendChild(buildSpine({ title: d.title, author: d.author, font: d.font, upper: d.upper, bg: d.bg, fg: d.fg, logo: null }))
-      flat.appendChild(holder)
-      shelf.appendChild(flat)
-      pileNodes.push(flat)
-      d._aspect = d.len * hBase / (tBase * d.tm)
-    })
+  // ---- Stand-in covers -------------------------------------------------------------------------------
+  // Books with no real cover here get a plain generated one (title, author, one big circle), so they can
+  // be opened from the shelf like any other. Drawn on a canvas with the spine typefaces.
+  function drawPlaceholderCover(f) {
+    const W = 640, H = Math.round(W * f.cover.height / f.cover.width)
+    const canvas = document.createElement('canvas')
+    canvas.width = W; canvas.height = H
+    const ctx = canvas.getContext('2d')
+    const p = f.placeholder, serif = f.spine.font === 'serif', family = serif ? '"Fraunces"' : '"DM Sans"', weight = serif ? 600 : 500
+    ctx.fillStyle = p.bg
+    ctx.fillRect(0, 0, W, H)
+    ctx.globalAlpha = .2
+    ctx.fillStyle = p.fg
+    ctx.beginPath(); ctx.arc(W * .74, H * .68, W * .4, 0, Math.PI * 2); ctx.fill()
+    ctx.globalAlpha = 1
+    ctx.fillStyle = p.fg
+    ctx.textBaseline = 'top'
+    const margin = W * .09, maxWidth = W - margin * 2
+    const text = f.spine.upper ? f.title.toUpperCase() : f.title
+    let size = W * .17, lines
+    function wrap() {
+      ctx.font = weight + ' ' + size + 'px ' + family
+      const words = text.split(' '), out = []
+      let line = ''
+      words.forEach(function (w) {
+        const next = line ? line + ' ' + w : w
+        if (ctx.measureText(next).width > maxWidth && line) { out.push(line); line = w } else line = next
+      })
+      out.push(line)
+      return out
+    }
+    lines = wrap()
+    while ((lines.length > 3 || lines.some(function (l) { return ctx.measureText(l).width > maxWidth })) && size > 24) { size -= 4; lines = wrap() }
+    lines.forEach(function (l, i) { ctx.fillText(l, margin, margin + i * size * 1.08) })
+    ctx.font = '500 ' + W * .036 + 'px "DM Sans"'
+    ctx.fillText(f.authors[0].name.toUpperCase(), margin, H - margin - W * .036)
+    ctx.globalAlpha = .55
+    ctx.font = '500 ' + W * .026 + 'px "DM Sans"'
+    ctx.fillText('PLACEHOLDER COVER', margin, H - margin - W * .036 - W * .05)
+    return canvas.toDataURL('image/jpeg', .88)
   }
 
-  function fitDecorations() {
-    fillerNodes.forEach(function (n) { fitSpine(n.node, n.data, n.aspect); n.node.setAttribute('data-ready', '') })
-    pileNodes.forEach(function (flat, i) {
-      const d = SHELF_PILE[i], node = flat.querySelector('.spine')
-      fitSpine(node, d, d._aspect)
-      node.setAttribute('data-ready', '')
+  // ---- Start ------------------------------------------------------------------------------------------
+  function initSpines() {
+    applyThickness()
+    layoutShelf()
+    const loads = Object.keys(FONT_LOADS).map(function (k) { return document.fonts.load(FONT_LOADS[k]) })
+    return Promise.all(loads).then(function () {
+      return Promise.all(spines.map(function (e) {
+        const f = e.feature
+        if (f.placeholder) {   // no cover to read: use the colours it was drawn with
+          const p = f.placeholder
+          e.guess = { bg: p.bg, fg: p.fg, ink: p.fg, accent: p.fg, fgContrast: +contrast(parseHex(p.fg), parseHex(p.bg)).toFixed(2), placeholder: true }
+          f.cover.src = drawPlaceholderCover(f)
+          e.slideEl.querySelector('.b3-front').src = f.cover.src
+          return null
+        }
+        return loadImage(f.cover.src).then(function (img) {
+          const g = e.guess = analyseCover(img)
+          // the colour for small print (author, publisher mark): the lettering colour if it reads on the spine, else the accent
+          g.ink = contrast(parseHex(g.fg), parseHex(g.bg)) >= 3 ? g.fg : (contrast(parseHex(g.accent), parseHex(g.bg)) >= 3 ? g.accent : g.fg)
+          return f.logo ? stencilLogo(f.logo, g.ink).then(function (url) { e.logo = url }) : null
+        })
+      }))
+    }).then(paintSpines).then(function () {
+      layoutShelf()
+      carousel.setAttribute('data-spines', '')
+      carousel.setAttribute('data-intro', '')
+      setTimeout(function () { carousel.removeAttribute('data-intro') }, 1800)
     })
   }
 
   // Books leaving the shelf keep showing their spines while they slide away (CSS, section 6)
   function markShelfExit(except) {
     slideEls.forEach(function (el) { if (el !== except && (el.dataset.pos || '').indexOf('stack-') === 0) el.setAttribute('data-shelf-exit', '') })
-  }
-
-  // ---- Start ------------------------------------------------------------------------------------------
-  function initSpines() {
-    applyThickness()
-    buildFillers()
-    layoutShelf()
-    return Promise.all(spines.map(function (e) {
-      return loadImage(e.feature.cover.src).then(function (img) {
-        e.guess = analyseCover(img)
-        const g = e.guess
-        // the colour for small print (author, publisher mark): the lettering colour if it reads on the spine, else the accent
-        g.ink = contrast(parseHex(g.fg), parseHex(g.bg)) >= 3 ? g.fg : (contrast(parseHex(g.accent), parseHex(g.bg)) >= 3 ? g.accent : g.fg)
-        return e.feature.logo ? stencilLogo(e.feature.logo, g.ink).then(function (url) { e.logo = url }) : null
-      })
-    })).then(function () {
-      const loads = Object.keys(FONT_LOADS).map(function (k) { return document.fonts.load(FONT_LOADS[k]) })
-      return Promise.all([paintSpines(), Promise.all(loads)])
-    }).then(function () {
-      fitDecorations()
-      layoutShelf()
-      carousel.setAttribute('data-spines', '')
-      carousel.setAttribute('data-intro', '')
-      setTimeout(function () { carousel.removeAttribute('data-intro') }, 1800)
-    })
   }
 
   let shelfFrame = null
@@ -1488,7 +1472,7 @@ __FONTS_CSS__
         if (!e.guess) return
         const g = e.guess, row = document.createElement('div')
         row.className = 'guess__row'
-        row.innerHTML = '<b>' + e.feature.title + '</b><span>edge ' + sw(g.bg) + '</span><span>lettering ' + sw(g.fg) + ' <small>' + g.fgContrast + ':1</small></span><span>type: ' + e.feature.spine.font + (e.feature.spine.upper ? ', capitals' : '') + '</span>'
+        row.innerHTML = '<b>' + e.feature.title + (g.placeholder ? ' <small>placeholder book</small>' : '') + '</b><span>edge ' + sw(g.bg) + '</span><span>lettering ' + sw(g.fg) + ' <small>' + g.fgContrast + ':1</small></span><span>type: ' + e.feature.spine.font + (e.feature.spine.upper ? ', capitals' : '') + '</span>'
         rows.appendChild(row)
       })
     }
@@ -1996,7 +1980,8 @@ __FONTS_CSS__
   }
   // Covers under "Coming Soon", for context
   const strip = document.getElementById('below-strip')
-  features.concat(features).forEach(function (f) {
+  const realCovers = features.filter(function (f) { return !f.placeholder })
+  realCovers.concat(realCovers).forEach(function (f) {
     const img = document.createElement('img')
     img.src = f.cover.src
     img.alt = ''
@@ -2101,8 +2086,6 @@ __FONTS_CSS__
 
   const SETTINGS = [
     { group: 'Shelf' },
-    { key: 'shFillers', label: 'Decorative books on the shelf', type: 'select', def: 'on', options: [['on', 'Show'], ['off', 'Hide']],
-      onChange: function (v) { SPINE_OPTIONS.fillers = v === 'on'; layoutShelf() } },
     { key: 'shMode', label: 'Spine design', type: 'select', def: 'guessed', options: [['guessed', 'Guessed from the cover'], ['plain', 'Plain: book colour, white title']],
       onChange: function (v) { SPINE_OPTIONS.mode = v; paintSpines() } },
     { key: 'shLogos', label: 'Publisher marks', type: 'select', def: 'on', options: [['on', 'Show'], ['off', 'Hide']],
