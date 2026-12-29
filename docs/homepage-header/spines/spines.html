@@ -1,0 +1,2357 @@
+<title>Cookbook shelf (spines landing)</title>
+<!--
+  BOOKS ABOUT FOOD — HOMEPAGE HEADER, SPINES-ON-A-SHELF EXPLORATION
+  ================================================================
+  A variant of the main header mockup (mockup.html) that lands on a shelf of book spines instead of a
+  stack of covers. Everything after the landing slide is the same. Differences:
+    - Landing slide: the featured books stand on a shelf, spine out, with different thicknesses and
+      heights, among a few decorative placeholder books. Choosing a spine pulls that book off the shelf
+      (it turns to face you and slides to the centre).
+    - The spines are generated (script S): colours guessed from the cover, a typeface/layout per book,
+      and the publisher's mark stencilled in the spine's colour. See the comment at the top of script S
+      for exactly which parts are automatic and which are hand-picked stand-ins.
+    - Not a spec: the main mockup and README remain the reference for everything else.
+  A self-contained prototype of the new homepage header: the "Today's Specials" landing slide
+  with a stack of featured books, then one 3D book per slide, auto-advancing.
+
+  It is a reference for the real implementation, not production code. Read it alongside
+  docs/homepage-header/README.md, which maps every part of this file onto the codebase
+  (src/components/feature-carousel/*, the nav, the `features` collection).
+
+  Layout of this file
+    CSS   1. Design settings (every tuned value lives here)
+          2. Base + mock chrome (preview frame only, not part of the site)
+          3. Nav + progress line
+          4. Carousel frame + colour backdrop
+          5. Slide positions (how books move)
+          6. Landing shelf (replaces the stack)
+          7. 3D book
+          8. Landing ("Today's Specials") slide
+          9. Author credit
+         10. Design commentary + "View Book"
+         11. Phone arrows + hover arrow (desktop)
+         12. "Coming Soon" stub (context only)
+         13. Tablet / desktop breakpoints
+         14. Short screens + reduced motion
+         15. Tuning panels + preview switch (dev only, hidden unless opened with #tune, #backdrop, #motion or #preview)
+    JS    A. Data  B. Building the DOM  C. Positions + render  D. Loop-around sequences
+          E. Credit  F. Design commentary  G. Auto-advance  H. Colour backdrop  I. Input
+          J. Mock-only extras  K. Tuning panel
+
+  Breakpoints match Tailwind in the app: sm 640, md 768, lg 1024. They are written as container
+  queries on .site only so the Desktop/Mobile preview toggle can resize the page; in the app use
+  normal Tailwind breakpoints. CSS is mobile-first.
+-->
+<style>
+/* Graphik is inlined at build time from src/assets/fonts (the app loads it via next/font). */
+@font-face { font-family: 'Graphik'; font-weight: 400; font-style: normal; src: url(data:font/otf;base64,__GRAPHIK_REGULAR__) format('opentype'); }
+@font-face { font-family: 'Graphik'; font-weight: 500; font-style: normal; src: url(data:font/otf;base64,__GRAPHIK_MEDIUM__) format('opentype'); }
+
+/* =============================================================================================
+   1. DESIGN SETTINGS
+   Every value the design was tuned with. Numbers are unitless so the dev tuning panel can drive
+   them; units are added where they are used. Book dimensions are measured at desktop size and
+   scale down with the book on smaller screens (see --k in section 7).
+   In the app these become constants (or Tailwind theme values) next to the carousel component.
+   ============================================================================================= */
+:root {
+  color-scheme: light;
+  /* Brand colours, from src/style/globals.css */
+  --black: #1d1d1b;
+  --white: #fff;
+  --grey: #f0eeeb;
+  --primary-blue: #839dff;
+  --sans: 'Graphik', ui-sans-serif, system-ui, sans-serif;
+  /* Mock chrome only */
+  --chrome-bg: #2b2b29;
+  --chrome-fg: #f0eeeb;
+  --chrome-muted: #9c9a95;
+}
+
+.site {
+  /* Book shape */
+  --size: .93;          /* book height as a fraction of the base height for the breakpoint (--hn) */
+  --thick: 53;          /* total thickness, px at desktop size */
+  --board: 3;           /* cover board thickness, px */
+  --overhang: .5;       /* how far the covers stick out past the pages, px */
+  --radius: 0;          /* fore-edge corner radius, px */
+
+  /* Book pose (degrees; negative turns the spine towards you) */
+  --turn: -16;          /* resting angle of the book in focus */
+  --hover-turn: 6;      /* angle on hover (desktop) */
+  --leave-turn: -25;    /* angle of books parked / leaving on the left */
+  --arrive-turn: -60;   /* angle of books waiting / arriving on the right (negative shows the spine, as on the left) */
+  --tilt: 0;            /* tilt back/forward */
+  --persp: 1400;        /* perspective distance, px */
+  --speed: 2;           /* hover turn duration, s */
+
+  /* Motion + timing */
+  --move: 1.3;          /* slide duration, s: how long until the book has fully settled (it is 90% of the way there in about half of it) */
+  --turn-trail: 1.3;    /* the book's turn takes this many times longer than the slide, so it settles last */
+  /* Slide easing: a soft-close drawer. The book glides in at a steady pace; at about 70% of the
+     way a "damper" takes over and slows it more and more, so it creeps the last stretch into place
+     with no bounce. It is a CSS linear() curve sampled from a simulation (damper at 70%, gentle
+     start .6). It runs until the book is within 0.15% of rest and the last 15% blends smoothly
+     to 1, so there is no jump at the end. The dev panel can rebuild it (script K); the spring and
+     plain curves are there to compare. Browsers without linear() get the plain cubic-bezier. */
+  --ease: cubic-bezier(.276, 0, .064, 1);
+  --auto: 5;            /* auto-advance after the book has settled, s */
+
+  /* Shadow (cast by the back board) */
+  --sh-o: .3; --sh-blur: 87; --sh-spread: 10; --sh-x: 0; --sh-y: 35;
+
+  /* Surface */
+  --crease: .08;        /* spine hinge shading on the front cover */
+  --sheen: .02;         /* diagonal gloss across the front cover */
+  --lines: .12;         /* contrast of the page lines on the page block */
+  --page: #ffffff;      /* page block colour */
+
+  /* Colour backdrop (section 4 + script H): dots in the cover's colours behind the book.
+     OFF by default: switch it on in the dev panel (#backdrop or #tune → "Colour backdrop" → "Show"). */
+  --bg-cell: 3;         /* dot grid spacing, px */
+  --bg-dot: .21;        /* dot radius as a fraction of the spacing (.5 = dots touch) */
+  --bg-reach: .49;      /* how far the colour spreads from the book, fraction of header height */
+  --bg-falloff: .9;     /* higher = colour stays closer to the book */
+  --bg-o: .31;          /* strength */
+  --bg-dim: .5;         /* strength while the design commentary shows, fraction of --bg-o */
+  --ripple: 1.2;        /* how long the colour takes to ripple out from behind the book, s */
+  --ripple-start: .5;   /* when the ripple starts, as a fraction of the slide move */
+  --ripple-glow: .12;   /* extra brightness on the ripple's leading edge (fades as it spreads) */
+  --ripple-edge: 20;    /* softness of the ripple edge, dots */
+
+  /* Phone layout (< 640px) */
+  --m-offset: 14;       /* nudge books down (+) / up (−) without changing the header height, px */
+  --m-gap: 76;          /* space above and below the book; the header height follows from it, px */
+
+  /* Desktop layout (≥ 1024px) */
+  --d-height: 800;      /* max header height, px (it is also capped at 90% of the screen) */
+  --d-offset: -15;      /* nudge books / stack / title down (+) or up (−), px */
+  --d-credit: 40;       /* author row distance from the bottom, px */
+  --d-commentary-size: 26;   /* commentary font size, px */
+  --d-commentary-width: 440; /* commentary max width, px */
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  .site { --ease: linear(0, 0.0003, 0.0024, 0.0076, 0.0166, 0.0296, 0.046, 0.0654, 0.0852, 0.105, 0.1248, 0.1446, 0.1644, 0.1842, 0.204, 0.2238, 0.2436, 0.2634, 0.2832, 0.303, 0.3234, 0.3432, 0.363, 0.3828, 0.4026, 0.4224, 0.4422, 0.462, 0.4818, 0.5016, 0.5213, 0.5411, 0.5608, 0.5805, 0.6007, 0.6202, 0.6395, 0.6586, 0.6773, 0.6957, 0.7134, 0.7305, 0.7468, 0.7624, 0.7771, 0.791, 0.8041, 0.8168, 0.8284, 0.8393, 0.8495, 0.859, 0.868, 0.8764, 0.8842, 0.8916, 0.8985, 0.905, 0.911, 0.9167, 0.922, 0.9271, 0.9318, 0.9361, 0.9402, 0.944, 0.9476, 0.9509, 0.9541, 0.957, 0.9597, 0.9623, 0.9647, 0.967, 0.9691, 0.9711, 0.973, 0.9747, 0.9763, 0.9778, 0.9792, 0.9805, 0.9818, 0.9829, 0.984, 0.9851, 0.986, 0.9869, 0.9878, 0.9885, 0.9893, 0.99, 0.9906, 0.9912, 0.9918, 0.9923, 0.9928, 0.9932, 0.9937, 0.9941, 0.9944, 0.9948, 0.9951, 0.9955, 0.9959, 0.9963, 0.9967, 0.9972, 0.9976, 0.998, 0.9983, 0.9986, 0.9989, 0.9992, 0.9994, 0.9996, 0.9998, 0.9999, 0.9999, 1, 1); }
+}
+
+/* =============================================================================================
+   2. BASE + MOCK CHROME (the preview frame; not part of the site)
+   ============================================================================================= */
+* { box-sizing: border-box; }
+html, body { background: var(--chrome-bg); color: var(--black); }
+body { margin: 0; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--primary-blue); outline-offset: 2px; }
+
+/* Desktop / phone preview switch: two icons, floating bottom left. Hidden unless asked for. */
+.chrome__toggle[hidden] { display: none; }
+.chrome__toggle {
+  position: fixed; left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 2000;
+  display: inline-flex; padding: 3px; border-radius: 999px;
+  background: rgba(30,30,28,.94); border: 1px solid #4a4844; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+}
+.chrome__toggle button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--chrome-muted); }
+.chrome__toggle button:hover { color: var(--chrome-fg); }
+.chrome__toggle button[aria-pressed="true"] { background: var(--chrome-fg); color: var(--black); }
+.chrome__toggle .icon { width: 18px; height: 18px; stroke-width: 1.5; }
+
+/* --frame-h stands in for the viewport height (100vh in the app) */
+.stage { display: flex; justify-content: center; }
+.stage[data-view="mobile"] { padding: 24px 16px 40px; }
+.frame { --frame-h: 100vh; width: 100%; height: var(--frame-h); overflow-y: auto; overflow-x: hidden; background: var(--grey); }
+.stage[data-view="mobile"] .frame {
+  --frame-h: 760px; width: 390px; max-width: 100%;
+  border-radius: 28px; border: 8px solid #111; box-shadow: 0 30px 60px rgba(0,0,0,.35);
+  scrollbar-width: none;
+}
+.stage[data-view="mobile"] .frame::-webkit-scrollbar { display: none; }
+
+.site { position: relative; container-type: inline-size; container-name: site; background: var(--grey); min-height: 100%; --gutter: 20px; }
+.all-caps { font-size: 10px; line-height: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.icon { width: 24px; height: 24px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.avatar {
+  border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden;
+  width: 24px; height: 24px; font-size: 9px; font-weight: 500; background: var(--a-bg); color: var(--a-fg);
+}
+
+/* =============================================================================================
+   3. NAV + PROGRESS LINE   (src/components/nav/top-nav.tsx)
+   The header is always dark now, so the nav is always white with no bottom border on the
+   homepage (the old light/dark theme switching per slide is gone).
+   ============================================================================================= */
+.nav { position: absolute; inset: 0 0 auto 0; z-index: 60; }
+.nav__bar {
+  display: flex; align-items: center; gap: 16px; padding: 20px 16px 20px var(--gutter);
+  color: var(--white); border-bottom: 1px solid transparent;
+}
+.nav__left { display: flex; align-items: center; gap: 32px; }
+.nav__right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+
+/* Auto-advance progress: a 2px hairline on the bottom edge of the nav bar, one segment per slide
+   (landing + each book). Passed segments stay full, so it reads as one continuous line. */
+.progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; display: flex; gap: 3px; pointer-events: none; }
+.progress__seg { position: relative; flex: 1; overflow: hidden; background: rgba(255,255,255,.12); }
+.progress__fill { position: absolute; inset: 0; background: rgba(255,255,255,.75); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* =============================================================================================
+   4. CAROUSEL FRAME + COLOUR BACKDROP   (src/components/feature-carousel/index.tsx)
+   --hn is the base book height for the breakpoint (320 phone / 380 tablet / 440 desktop / 200
+   short screens); the real book height is --hn × --size.
+   The track is the area books are vertically centred in: it starts under the nav (64px).
+   ============================================================================================= */
+.hero { position: relative; background: var(--black); }
+.carousel {
+  --hn: 320;
+  position: relative; width: 100%; overflow-x: clip; overflow-y: hidden; background: var(--black);
+  /* Phones: height is worked out from the book so the space above and below it matches:
+     nav (64) + gap + book + gap + author row (56) */
+  height: calc(64px + var(--m-gap) * 2px + var(--hn) * var(--size) * 1px + 56px);
+}
+.carousel[data-zone="next"] { cursor: e-resize; }
+.carousel[data-zone="prev"] { cursor: w-resize; }
+.track { position: absolute; left: 0; right: 0; top: calc(64px + var(--m-offset) * 1px); bottom: calc(56px - var(--m-offset) * 1px); }
+
+/* Colour backdrop: a dithered field of dots in the colours of the book in focus (script H).
+   The canvas has one pixel per dot; it is scaled up with hard pixel edges and masked into
+   round dots, so the browser draws the dots, not the script.
+   Off by default: script H sets data-backdrop on the carousel when it is switched on. */
+.backdrop {
+  display: none;
+  --cell: calc(var(--bg-cell) * 1px);
+  --dot: radial-gradient(circle, #000 calc(var(--bg-dot) * var(--cell)), transparent calc(var(--bg-dot) * var(--cell) + .75px));
+  position: absolute; left: 0; top: 0; pointer-events: none;
+  image-rendering: pixelated;
+  -webkit-mask-image: var(--dot); -webkit-mask-size: var(--cell) var(--cell);
+  mask-image: var(--dot); mask-size: var(--cell) var(--cell);
+  opacity: var(--bg-o); transition: opacity .15s ease-out;
+}
+.carousel[data-backdrop] .backdrop { display: block; }
+.carousel[data-commentary] .backdrop { opacity: calc(var(--bg-o) * var(--bg-dim)); transition-duration: .5s; }
+
+/* =============================================================================================
+   5. SLIDE POSITIONS
+   Every slide (landing + books) is absolutely positioned at left: 0 and moved with `translate`
+   so the compositor animates it without layout work. `cqw` = width of the carousel.
+   Script sets data-pos on each slide; CSS turns that into a position. Positions:
+     current            the slide in focus
+     prev / next        peeking at the left / right edge (desktop + tablet)
+     off-prev/off-next  waiting just outside the left / right edge
+     stack-1…stack-5    the landing shelf (section 6; the names are kept from the stack)
+   Rules that keep motion clean (all enforced in script, section C/D):
+     - books only ever enter from the edge they travel from, so nothing sweeps across the screen
+     - z-index follows left-to-right order, so no book jumps in front of another mid-move
+   ============================================================================================= */
+.slide {
+  position: absolute; top: 0; left: 0; height: 100%;
+  display: flex;
+  transition:
+    translate calc(var(--move) * 1s) var(--ease),
+    scale calc(var(--move) * 1s) var(--ease),
+    opacity .4s ease-in-out,
+    transform .3s ease-out;
+}
+.slide[data-pos="off-prev"] { z-index: 1;  translate: calc(-1 * var(--w, 100cqw) - 240px); pointer-events: none; }
+.slide[data-pos="prev"]     { z-index: 5;  translate: -100%; cursor: w-resize; }
+.slide[data-pos="current"]  { z-index: 10; translate: var(--gutter); }
+.slide[data-pos="next"]     { z-index: 20; translate: 100cqw; cursor: e-resize; }
+.slide[data-pos="off-next"] { z-index: 30; translate: calc(100cqw + 160px); pointer-events: none; }
+/* Peeking books nudge towards the centre on hover (desktop) */
+.slide[data-pos="next"]:hover { transform: translateX(-20px); }
+.slide[data-pos="prev"]:hover { transform: translateX(20px); }
+
+/* Book slides are exactly as wide as the book; the book in focus is centred */
+.slide--feature { width: var(--w); align-items: center; justify-content: center; }
+.slide--feature[data-pos="current"] { translate: calc(50cqw - var(--w) / 2); }
+.slide--feature[data-pos="next"]    { translate: calc(100cqw + 40px); }   /* phones: fully off screen */
+.slide--feature[data-pos="prev"]    { translate: calc(-1 * var(--w) - 40px); }
+
+/* Helpers used by the script */
+.slide.no-anim { transition: none !important; }                               /* reposition unseen */
+.track[data-quick] .slide { transition-duration: calc(var(--move) * .5s); }    /* fast exit, see D */
+.slide[data-pos^="off"][data-settled] { visibility: hidden; }                  /* stop painting off-screen books */
+
+/* =============================================================================================
+   6. LANDING SHELF   (replaces the landing stack of the main mockup)
+   On the landing slide the featured books stand on a shelf with their spines showing, side by side,
+   with different thicknesses and heights, among a few decorative books. They are the same 3D books
+   as the carousel slides, turned 90° so the spine faces front, so choosing one "pulls it off the
+   shelf": it turns to face you and slides to the centre, and the rest slide away.
+   Script S works out where each spine stands and sets, per book:
+     --shelf-x   where the spine's centre is, px from the carousel's left edge
+     --sv        scale (the shelf size × this book's height variation)
+   and on the carousel: --shelf-b, how far the shelf's top edge is above the bottom of the track.
+   The spine is the one thing that is clickable; the rest of a book's box is click-through.
+   ============================================================================================= */
+.slide--feature[data-pos^="stack"] {
+  pointer-events: none;
+  transform-origin: 0 calc(50% + var(--h) / 2);                                   /* scale about the bottom of the spine, so bottoms stay on the shelf */
+  translate: calc(var(--shelf-x, 0) * 1px) calc(50% - var(--h) / 2 - var(--shelf-b, 40px));
+  scale: var(--sv, 1);
+}
+.slide--feature[data-pos="stack-1"] { z-index: 21; }
+.slide--feature[data-pos="stack-2"] { z-index: 22; }
+.slide--feature[data-pos="stack-3"] { z-index: 23; }
+.slide--feature[data-pos="stack-4"] { z-index: 24; }
+.slide--feature[data-pos="stack-5"] { z-index: 25; }
+.slide--feature.pulled { z-index: 40 !important; }                                   /* the chosen book stays in front while the others leave */
+
+/* The book is hinged on its spine and turned 90°, so the spine face is square to the viewer; almost no
+   perspective, so a spine is drawn the same size whatever the width of its cover */
+.slide[data-pos^="stack"] .book3d-wrap { perspective: 20000px; transition: translate .25s ease-out, perspective calc(var(--move) * 1s) var(--ease); }
+.slide[data-pos^="stack"] .book3d { transform-origin: 0 50%; transform: rotateX(0deg) rotateY(90deg); }
+.slide[data-pos^="stack"] .b3-spine { pointer-events: auto; cursor: pointer; }
+/* Hovering a spine lifts the book a little */
+@media (hover: hover) {
+  .slide[data-pos^="stack"]:hover { z-index: 30; }
+  .slide[data-pos^="stack"]:hover .book3d-wrap { translate: 0 -12px; }
+}
+/* The books that stay on the shelf while another is chosen slide away still showing their spines
+   (script D marks them; the mark is removed once they have arrived off screen) */
+.slide[data-shelf-exit][data-pos^="off"] .book3d { transform: rotateX(0deg) rotateY(90deg); }
+.slide[data-shelf-exit][data-pos^="off"] .book3d-wrap { perspective: 20000px; }
+.slide[data-pos="current"] .book3d-wrap { transition: filter .15s ease-out, perspective calc(var(--move) * 1s) var(--ease); }
+
+/* The shelf itself and the decorative books on it; fades in on the landing slide only */
+.shelf { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .5s ease-out; }
+.carousel[data-landing] .shelf { opacity: 1; transition-duration: .8s; transition-delay: .5s; }
+.shelf__glow { position: absolute; inset: 0; background: radial-gradient(60% 70% at 70% 55%, rgba(255, 204, 140, .075), rgba(255, 204, 140, 0) 70%); }
+.shelf__board {
+  position: absolute; height: 22px;
+  background: linear-gradient(180deg, #5a4d3e 0, #3b3129 22%, #241d17 70%, #181310 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 205, .28), 0 18px 34px rgba(0, 0, 0, .55);
+}
+.shelf__board::after { content: ''; position: absolute; left: 0; right: 0; top: -10px; height: 10px; background: linear-gradient(0deg, rgba(0,0,0,.34), rgba(0,0,0,0)); }   /* shadow where the books meet the shelf */
+.shelf__book { position: absolute; }
+.shelf__book .spine { filter: brightness(.82); }
+.shelf__flat { position: absolute; }
+.shelf__flat > .spine { position: absolute; left: 0; top: 0; transform-origin: 0 0; filter: brightness(.82); }
+
+/* Phones: the title sits at the top and the shelf runs along the bottom */
+@container site (max-width: 639px) {
+  .slide.slide--title { justify-content: flex-start; padding-top: 14px; }
+}
+
+/* The spine face of the 3D book is drawn facing into the book, so from outside we see its back: flip it */
+.b3-spine > .spine { transform: scaleX(-1); }
+
+/* A standing book casts no shadow down through the shelf */
+.slide[data-pos^="stack"] .b3-back { box-shadow: none; }
+
+/* Decorative books can't be chosen */
+.shelf__book, .shelf__flat { pointer-events: auto; cursor: default; }
+/* When the page loads the books are set on the shelf one after another */
+.carousel[data-intro] .slide[data-pos^="stack"] .book3d-wrap { animation: shelf-in .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--i, 0) * 80ms); }
+.carousel[data-intro] .shelf__book, .carousel[data-intro] .shelf__flat { animation: shelf-in .7s cubic-bezier(.2, .7, .2, 1) both; animation-delay: .2s; }
+@keyframes shelf-in { from { opacity: 0; translate: 0 -24px; } }
+@media (prefers-reduced-motion: reduce) { .carousel[data-intro] * { animation: none !important; } }
+
+/* =============================================================================================
+   7. 3D BOOK
+   Built from flat faces in a preserve-3d box: front cover image, back board, spine, cover-board
+   edges, and the page block (fore-edge + top + bottom), inset by the overhang.
+   Width comes from the cover image's own ratio (--ratio = width / height), so any cover shape
+   (portrait, square, landscape) produces a matching book.
+   --back is the board/spine colour; in the app use book.backgroundColor (generated from the cover).
+   ============================================================================================= */
+.slide--feature {
+  --k: calc(var(--hn) / 440 * var(--size));               /* scale factor vs desktop size */
+  --h: calc(var(--hn) * var(--size) * 1px);               /* book height */
+  --w: calc(var(--h) * var(--ratio));                     /* book width */
+  --t: calc(var(--thick) * var(--k) * var(--tm, 1) * 1px);   /* thickness (each book can differ: --tm) */
+  --b: calc(var(--board) * var(--k) * 1px);               /* board */
+  --ov: calc(var(--overhang) * var(--k) * 1px);           /* overhang */
+  --pd: max(0px, calc(var(--t) - 2 * var(--b)));          /* page block depth */
+}
+.book3d-wrap { perspective: calc(var(--persp) * 1px); }
+.book3d {
+  position: relative; width: var(--w); height: var(--h); transform-style: preserve-3d;
+  transform: rotateX(calc(var(--tilt) * 1deg)) rotateY(calc(var(--turn) * -1deg));
+  transition: transform calc(var(--move) * var(--turn-trail) * 1s) var(--ease), transform-origin calc(var(--move) * var(--turn-trail) * 1s) var(--ease);   /* turns with the slide, settling a little later */
+}
+/* Pose follows position: parked/leaving on the left shows the spine, waiting on the right shows pages */
+.slide[data-pos="prev"] .book3d, .slide[data-pos="off-prev"] .book3d { transform: rotateX(calc(var(--tilt) * 1deg)) rotateY(calc(var(--leave-turn) * -1deg)); }
+.slide[data-pos="next"] .book3d, .slide[data-pos="off-next"] .book3d { transform: rotateX(calc(var(--tilt) * 1deg)) rotateY(calc(var(--arrive-turn) * -1deg)); }
+.slide[data-pos="current"] .book3d:hover,
+.site[data-pin-hover] .slide[data-pos="current"] .book3d {
+  transform: rotateX(calc(var(--tilt) * 1deg)) rotateY(calc(var(--hover-turn) * -1deg));
+  transition: transform calc(var(--speed) * 1s) cubic-bezier(.2, .7, .2, 1);
+}
+
+.book3d > * { position: absolute; display: block; margin: 0; pointer-events: none; }
+.book3d img { max-width: none; }
+
+/* Faces parallel to the cover, pushed forwards/backwards along z */
+.b3-front, .b3-back, .b3-shade, .b3-sheen { left: 0; top: 0; width: var(--w); height: var(--h); }
+.b3-front { object-fit: cover; transform: translateZ(calc(var(--t) / 2)); border-radius: 0 calc(var(--radius) * 1px) calc(var(--radius) * 1px) 0; }
+.b3-back {
+  transform: translateZ(calc(var(--t) / -2)); background: var(--back);
+  border-radius: 0 calc(var(--radius) * 1px) calc(var(--radius) * 1px) 0;
+  box-shadow: calc(var(--sh-x) * 1px) calc(var(--sh-y) * 1px) calc(var(--sh-blur) * 1px) calc(var(--sh-spread) * 1px) rgba(0, 0, 0, var(--sh-o));
+}
+.b3-shade {
+  width: 3%; transform: translateZ(calc(var(--t) / 2 + .5px));
+  background: linear-gradient(90deg, rgba(0,0,0,var(--crease)), rgba(255,255,255,calc(var(--crease) * .8)) 40%, rgba(0,0,0,0));
+}
+.b3-sheen {
+  transform: translateZ(calc(var(--t) / 2 + .6px));
+  background: linear-gradient(115deg, rgba(255,255,255,0) 30%, rgba(255,255,255,var(--sheen)) 48%, rgba(255,255,255,0) 62%);
+}
+
+/* Side faces hinge on their left edge and swing back along −z */
+.b3-side { transform-origin: 0 50%; }
+.b3-spine      { left: 0;        top: 0; width: var(--t); height: var(--h); background: var(--back); overflow: hidden; transform: translateZ(calc(var(--t) / 2)) rotateY(90deg); }
+.b3-front-edge { left: var(--w); top: 0; width: var(--b); height: var(--h); background: var(--back); transform: translateZ(calc(var(--t) / 2)) rotateY(90deg); }
+.b3-back-edge  { left: var(--w); top: 0; width: var(--b); height: var(--h); background: var(--back); transform: translateZ(calc(var(--t) / -2 + var(--b))) rotateY(90deg); }
+.b3-pages-side {
+  left: calc(var(--w) - var(--ov)); top: var(--ov); width: var(--pd); height: calc(var(--h) - 2 * var(--ov));
+  transform: translateZ(calc(var(--t) / 2 - var(--b))) rotateY(90deg);
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.06), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 70%, rgba(0,0,0,.08)),
+    repeating-linear-gradient(90deg, var(--page) 0 1px, rgba(0,0,0,var(--lines)) 1px 2px, var(--page) 2px 3px),
+    var(--page);
+}
+
+/* Top / bottom faces hinge on their top edge */
+.b3-top { transform-origin: 50% 0; }
+.b3-front-top, .b3-front-bottom { left: 0; width: var(--w); height: var(--b); background: var(--back); transform: translateZ(calc(var(--t) / 2)) rotateX(-90deg); }
+.b3-back-top,  .b3-back-bottom  { left: 0; width: var(--w); height: var(--b); background: var(--back); transform: translateZ(calc(var(--t) / -2 + var(--b))) rotateX(-90deg); }
+.b3-front-top, .b3-back-top { top: 0; }
+.b3-front-bottom, .b3-back-bottom { top: var(--h); }
+.b3-pages-top, .b3-pages-bottom {
+  left: 0; width: calc(var(--w) - var(--ov)); height: var(--pd);
+  transform: translateZ(calc(var(--t) / 2 - var(--b))) rotateX(-90deg);
+  background: repeating-linear-gradient(0deg, var(--page) 0 1px, rgba(0,0,0,var(--lines)) 1px 2px, var(--page) 2px 3px), var(--page);
+}
+.b3-pages-top { top: var(--ov); }
+.b3-pages-bottom { top: calc(var(--h) - var(--ov)); }
+
+/* =============================================================================================
+   8. LANDING SLIDE ("Today's Specials")   (src/components/feature-carousel/title.tsx)
+   Full-width slide. Off-centre it fades to 10% and ignores taps (it would otherwise cover the
+   whole carousel and swallow them).
+   ============================================================================================= */
+.slide--title { width: 100%; flex-direction: column; justify-content: center; padding-top: 35px; }
+.slide--title:not([data-pos="current"]) { pointer-events: none; }
+.title-copy { display: flex; flex-direction: column; gap: 16px; color: var(--white); pointer-events: none; transition: opacity .4s; }
+.title-copy p { margin: 0; }
+.title-copy h2 { margin: 0; font-size: 48px; line-height: 56px; font-weight: 400; max-width: 210px; }  /* phones: two lines */
+.slide--title:not([data-pos="current"]) .title-copy { opacity: .1; }
+
+/* =============================================================================================
+   9. AUTHOR CREDIT   (bottom centre, for the book in focus)
+   1 author: avatar + name. Several: up to 3 overlapping avatars (first on top) + first name + "+N".
+   Full list goes in the hover title and aria-label. Hidden on the landing slide.
+   ============================================================================================= */
+.credit {
+  position: absolute; left: 56px; right: 56px; bottom: 16px; min-height: 40px; z-index: 15;   /* phones: between the arrows */
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  color: var(--white); pointer-events: none;
+  opacity: 0; translate: 0 6px; transition: opacity .25s ease-out, translate .25s ease-out;
+}
+.credit[data-show] { opacity: 1; translate: 0 0; }
+.credit__person { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; line-height: 22px; white-space: nowrap; }
+.credit__faces { display: inline-flex; }
+.credit__faces .avatar { position: relative; box-shadow: 0 0 0 2px var(--black); }
+.credit__faces .avatar + .avatar { margin-left: -8px; }
+.credit__more { opacity: .65; }
+
+/* =============================================================================================
+   10. DESIGN COMMENTARY + "VIEW BOOK"
+   Centred over the book in focus. Appears once the book has settled and the carousel has been
+   idle for 1.2s; the book darkens to 18% behind it. Hidden again the moment anything moves.
+   Tapping the book goes to its page (the book is a link). Tapping anywhere else that isn't the
+   text, the View Book link or the phone arrows (or pressing Escape) fades it away softly and shows
+   the book again. That tap does not navigate; the next one does, as usual (script F, I).
+   ============================================================================================= */
+.commentary {
+  position: absolute; left: 50%; top: 50%; z-index: 15; width: min(300px, calc(100% - 40px));
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  margin: 0; text-align: center; color: var(--white); pointer-events: none;
+  opacity: 0; translate: -50% calc(-50% + 8px); transition: opacity .15s ease-out, translate .15s ease-out;
+}
+.commentary[data-show] { opacity: 1; translate: -50% -50%; transition-duration: .5s; }
+.commentary__text {
+  margin: 0; font-size: 18px; line-height: 26px; text-wrap: balance;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;   /* max 5 lines */
+}
+.commentary__link { color: var(--white); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; padding: 6px 4px; }
+.commentary__link:hover { text-decoration-thickness: 2px; }
+.commentary[data-show] .commentary__link { pointer-events: auto; }
+/* The book is darkened rather than made see-through, so the colour backdrop doesn't show through
+   it. Over the black header, 18% brightness looks the same as 18% opacity. */
+.slide[data-pos="current"] .book3d-wrap { transition: filter .15s ease-out; }
+/* Dismissed by a tap: the fade back is slower and softer than when a move cancels it */
+.carousel[data-dismissed] .commentary,
+.carousel[data-dismissed] .backdrop,
+.carousel[data-dismissed] .slide[data-pos="current"] .book3d-wrap { transition-duration: .4s; }
+/* While the commentary shows, taps don't navigate, so no arrow cursors... */
+.carousel[data-commentary] .slide[data-pos] { cursor: default; }
+/* ...but the book in focus is always a link to its page */
+.carousel .slide--feature[data-pos="current"] { cursor: pointer; }
+.track[data-commentary] .slide[data-pos="current"] .book3d-wrap { filter: brightness(.18); transition-duration: .5s; }
+
+/* =============================================================================================
+   11. PHONE ARROWS
+   Either end of the author row. Offsets line the arrow strokes up with the menu and account
+   icons above; the 2px drop is an optical correction so they look level with the name.
+   ============================================================================================= */
+.controls {
+  position: absolute; left: 8px; right: 5px; bottom: 16px; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between;
+  color: var(--white); pointer-events: none;
+}
+.controls button { pointer-events: auto; padding: 4px; }
+.controls .chev { width: 32px; height: 32px; translate: 0 2px; }
+
+/* Hover arrow (desktop with a mouse): a circle with a chevron that follows the pointer over the left
+   or right half of the carousel and replaces the cursor there. Same look and feel as the app's
+   mouse follower (src/components/atoms/mouse): a 16px dot scaled up 5x with an 8px chevron,
+   white because the header is dark. Script I turns it on and moves it. */
+.hover-arrow { position: absolute; left: 0; top: 0; z-index: 40; width: 16px; height: 16px; margin: -8px 0 0 -8px; pointer-events: none; will-change: transform; }
+.hover-arrow__dot {
+  position: relative; width: 100%; height: 100%; border-radius: 50%;
+  background: var(--white); color: var(--black);
+  transform: scale(0); opacity: 0; transition: transform .5s ease-out, opacity .3s ease-out;
+}
+.hover-arrow[data-mode] .hover-arrow__dot { transform: scale(5); opacity: 1; }
+.hover-arrow .icon { position: absolute; inset: 4px; width: 8px; height: 8px; stroke-width: 1; opacity: 0; transition: opacity .25s ease-out; }
+.hover-arrow[data-mode="prev"] .hover-arrow__prev, .hover-arrow[data-mode="next"] .hover-arrow__next { opacity: 1; }
+/* the circle is the cursor there */
+.carousel[data-cursor], .carousel[data-cursor] .slide[data-pos] { cursor: none; }
+
+/* Mockup only: stands in for navigating to the book's page */
+.mock-toast {
+  position: absolute; left: 50%; bottom: 84px; z-index: 50; translate: -50% 6px; opacity: 0; pointer-events: none;
+  padding: 8px 14px; border-radius: 999px; background: var(--grey); color: var(--black); font-size: 13px; white-space: nowrap;
+  transition: opacity .2s ease-out, translate .2s ease-out;
+}
+.mock-toast[data-show] { opacity: 1; translate: -50% 0; }
+
+/* =============================================================================================
+   12. "COMING SOON" STUB — context only, so you can see where the header ends
+   ============================================================================================= */
+.below { border-top: 1px solid var(--black); padding: 64px var(--gutter) 40px; background: var(--grey); }
+.below h2 { margin: 0; display: flex; align-items: center; justify-content: space-between; font-size: 28px; line-height: 38px; font-weight: 400; }
+.btn-outline { display: none; border: 1px solid var(--black); border-radius: 999px; padding: 10px 20px; font-size: 14px; line-height: 22px; }
+.below__strip { display: flex; gap: 24px; padding-top: 40px; overflow: hidden; }
+.below__strip img { height: 180px; width: auto; max-width: none; }
+.below__note { margin: 32px 0 0; font-size: 12px; color: #77756f; }
+
+/* =============================================================================================
+   13. BREAKPOINTS (tablet / desktop). Container queries stand in for Tailwind sm / md / lg.
+   ============================================================================================= */
+@container site (max-width: 639px) {
+}
+
+/* sm — tablet */
+@container site (min-width: 640px) {
+  .all-caps { font-size: 12px; line-height: 18px; }
+  .carousel { --hn: 380; height: calc(var(--frame-h) * .9); max-height: 800px; }   /* app: h-[90vh] max-h-200 */
+  .track { top: 64px; bottom: 0; }
+  .slide--title { padding-top: 0; }
+  .title-copy { max-width: 340px; }
+  .title-copy h2 { font-size: 64px; line-height: 77px; max-width: none; }
+  .slide[data-pos="next"] { translate: calc(100cqw - 80px); }
+  .slide--feature[data-pos="next"] { translate: calc(100cqw - 80px); }      /* peek 80px */
+  .slide--feature[data-pos="prev"] { translate: calc(80px - var(--w)); }
+  .controls { display: none; }
+  .credit { left: 20px; right: 20px; bottom: 40px; min-height: 0; }
+  .credit__person { font-size: 16px; line-height: 24px; }
+  .credit .avatar { width: 32px; height: 32px; font-size: 11px; }
+  .commentary { width: min(440px, calc(100% - 40px)); gap: 20px; }
+  .commentary__text { font-size: 26px; line-height: 34px; }
+}
+
+/* md */
+@container site (min-width: 768px) {
+  /* set on the children: a container query can't restyle its own container (.site) */
+  .nav, .hero, .below { --gutter: 64px; }
+}
+
+/* lg — desktop: layout driven by the --d-* settings */
+@container site (min-width: 1024px) {
+  .carousel { --hn: 440; max-height: calc(var(--d-height) * 1px); }
+  .track { top: calc(64px + var(--d-offset) * 1px); bottom: calc(var(--d-offset) * -1px); }
+  .title-copy { max-width: none; }
+  .slide--title[data-pos="prev"] { translate: -20px; }
+  .credit { bottom: calc(var(--d-credit) * 1px); }
+  .commentary { width: min(calc(var(--d-commentary-width) * 1px), calc(100% - 40px)); }
+  .commentary__text { font-size: calc(var(--d-commentary-size) * 1px); line-height: 1.3; }
+  .below { padding: 80px 64px 48px; }
+  .below h2 { font-size: 48px; line-height: 58px; }
+  .btn-outline { display: inline-block; }
+}
+
+/* =============================================================================================
+   14. SHORT SCREENS + REDUCED MOTION
+   ============================================================================================= */
+@media (max-height: 650px) {
+  .carousel { --hn: 200; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide, .book3d, .hover-arrow__dot { transition: none !important; }
+}
+
+/* =============================================================================================
+   15. TUNING PANELS + PREVIEW SWITCH — development only. Hidden unless the page is opened with
+   #tune (all settings), #backdrop (colour backdrop settings only), #motion (slide motion settings only) or #preview (just the
+   Desktop / Phone switch; #tune and #backdrop show it too).
+   Not part of the design; do not port.
+   ============================================================================================= */
+.tuner[hidden] { display: none; }
+.tuner {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 2000;
+  width: 300px; max-width: calc(100vw - 32px); max-height: calc(100vh - 100px);
+  display: flex; flex-direction: column;
+  background: rgba(30,30,28,.94); color: var(--chrome-fg); border: 1px solid #4a4844; border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.4); font-size: 12px;
+}
+.tuner__head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #3c3a37; }
+.tuner__replay { display: block; width: 100%; margin-top: 10px; }
+.tuner__head strong { font-weight: 500; font-size: 13px; margin-right: auto; }
+.tuner__btn { padding: 5px 10px; border-radius: 999px; border: 1px solid #55534f; color: var(--chrome-fg); font-size: 11px; }
+.tuner__btn:hover { background: #3c3a37; }
+.tuner__body { overflow-y: auto; padding: 4px 12px 12px; }
+.tuner[data-collapsed] .tuner__body, .tuner[data-collapsed] .tuner__foot { display: none; }
+.tuner__icon { display: none; width: 20px; height: 20px; stroke-width: 1.5; }
+/* On phones a closed panel is just an icon */
+@media (max-width: 699px) {
+  .tuner[data-collapsed] { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .tuner[data-collapsed] .tuner__head { display: contents; }
+  .tuner[data-collapsed] .tuner__head strong { display: none; }
+  .tuner[data-collapsed] #tuner-toggle { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; }
+  .tuner[data-collapsed] .tuner__label { display: none; }
+  .tuner[data-collapsed] .tuner__icon { display: block; }
+}
+.tuner h4 { margin: 14px 0 6px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--chrome-muted); font-weight: 500; }
+.tuner__row { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 2px 8px; padding: 3px 0; }
+.tuner__row label { color: #d6d3cd; }
+.tuner__row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--chrome-muted); }
+.tuner__row select { grid-column: 1 / -1; width: 100%; padding: 5px 8px; border-radius: 8px; border: 1px solid #55534f; background: #1d1d1b; color: var(--chrome-fg); font: inherit; }
+.tuner__row input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--primary-blue); margin: 0; }
+.tuner__row input[type="color"] { width: 52px; height: 22px; border: 0; padding: 0; background: none; }
+.tuner__check { display: flex; align-items: center; gap: 8px; padding: 6px 0 0; color: #d6d3cd; }
+.tuner__foot { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid #3c3a37; }
+.tuner__foot .tuner__btn { flex: 1; }
+.tuner__status { padding: 0 12px 10px; color: var(--chrome-muted); min-height: 1em; }
+
+/* Typefaces for the spines (embedded, SIL OFL: Inter Tight, Playfair Display, Fraunces, DM Sans, Jost, Bebas Neue, Cormorant Garamond, Space Grotesk) */
+__FONTS_CSS__
+/* =============================================================================================
+   S. SPINES
+   One spine = one `.spine` element, used both as the spine face of the 3D books and as the flat
+   spines of the decorative books on the shelf. It is a size container (container-type: size), so
+   every measurement inside is in cqw (% of the spine's width) or cqh (% of its height) and the
+   same design works at any size. It is deliberately plain: a flat colour, the title and the author
+   set vertically (top to bottom, as on English-language spines) and the publisher's mark at the foot.
+   The script (S below) sets the colours and the font sizes.
+   ============================================================================================= */
+.spine {
+  --sbg: #444; --sfg: #eee; --sacc: #999; --title-size: 40; --author-size: 14;
+  position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size;
+  background: var(--sbg); color: var(--sfg);
+  box-shadow: inset 1px 0 0 rgba(0, 0, 0, .16), inset -1px 0 0 rgba(0, 0, 0, .16);   /* just the spine's edges */
+  font-family: 'DM Sans', sans-serif;
+}
+.spine__ink {
+  position: absolute; left: 0; right: 0; top: 6cqh; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: calc(var(--title-size) * .5cqw);
+}
+.spine__title, .spine__author { writing-mode: vertical-rl; white-space: nowrap; line-height: 1; margin: 0; }   /* top to bottom */
+.spine__title  { font-size: calc(var(--title-size) * 1cqw); }
+.spine__author { font-size: calc(var(--author-size) * 1cqw); letter-spacing: .1em; text-transform: uppercase; font-weight: 500; opacity: .92; }
+.spine__logo   { position: absolute; left: 50%; bottom: 5cqw; width: 56cqw; max-height: 30cqw; object-fit: contain; translate: -50% 0; z-index: 1; }
+
+/* Two typefaces, standing in for the cover's own: a sans and a serif; upper case if the cover's title is */
+.spine--sans  .spine__title { font-family: 'DM Sans', sans-serif; font-weight: 500; letter-spacing: -.005em; }
+.spine--serif .spine__title { font-family: 'Fraunces', serif; font-weight: 600; letter-spacing: 0; }
+.spine--upper .spine__title { text-transform: uppercase; letter-spacing: .06em; }
+
+.spine__ink, .spine__logo { transition: opacity .6s ease-out; }
+.spine:not([data-ready]) .spine__ink, .spine:not([data-ready]) .spine__logo { opacity: 0; }
+.spine__author, .spine__logo { color: var(--sink, var(--sfg)); }
+
+
+.guess { margin-top: 8px; font-size: 11px; color: #d6d3cd; }
+.guess__row { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 6px 0; border-top: 1px solid #3c3a37; }
+.guess__row b { flex: 1 0 100%; font-weight: 500; font-size: 12px; }
+.guess__sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; border: 1px solid rgba(255,255,255,.3); }
+.guess small { color: var(--chrome-muted); }
+</style>
+
+<div class="chrome__toggle" id="chrome-toggle" role="group" aria-label="Preview size" hidden>
+  <button id="view-desktop" type="button" data-view="desktop" aria-pressed="true" aria-label="Desktop" title="Desktop">
+    <svg class="icon" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="12.5" rx="1.5"/><path d="M8.5 20.5h7M12 16.5v4"/></svg>
+  </button>
+  <button id="view-mobile" type="button" data-view="mobile" aria-pressed="false" aria-label="Phone" title="Phone">
+    <svg class="icon" viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10.5 18.5h3"/></svg>
+  </button>
+</div>
+
+<div class="stage" id="stage" data-view="desktop">
+  <div class="frame" id="frame">
+    <div class="site" id="site">
+      <nav class="nav" aria-label="Main">
+        <div class="progress" id="progress" aria-hidden="true"></div>
+        <div class="nav__bar">
+          <div class="nav__left">
+            <button type="button" aria-label="Menu">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            </button>
+            <a href="#" class="all-caps">Books About Food</a>
+          </div>
+          <div class="nav__right">
+            <button type="button" aria-label="Submit a cookbook">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            </button>
+            <button type="button" aria-label="Search">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </button>
+            <button type="button" aria-label="Account">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <section class="hero" aria-label="Today's Specials" aria-roledescription="carousel">
+        <div class="carousel" id="carousel">
+          <div class="shelf" id="shelf" aria-hidden="true"></div>
+          <canvas class="backdrop" id="backdrop" aria-hidden="true"></canvas>
+          <div class="track" id="track">
+            <div class="commentary" id="commentary" aria-live="polite">
+              <p class="commentary__text" id="commentary-text"></p>
+              <a class="commentary__link all-caps" id="commentary-link" href="#" tabindex="-1">View Book</a>
+            </div>
+          </div>
+          <div class="credit" id="credit" aria-live="polite"></div>
+          <div class="controls">
+            <button type="button" class="prev-btn" aria-label="Previous"><svg class="icon chev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button type="button" class="next-btn" aria-label="Next"><svg class="icon chev" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+        </div>
+        <div class="hover-arrow" id="hover-arrow" aria-hidden="true">
+          <div class="hover-arrow__dot">
+            <svg class="icon hover-arrow__prev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>
+            <svg class="icon hover-arrow__next" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="below" aria-label="Coming Soon">
+        <h2><span>Coming Soon</span><span class="btn-outline">View More</span></h2>
+        <div class="below__strip" id="below-strip" aria-hidden="true"></div>
+        <p class="below__note">↑ Existing “Coming Soon” module, shown only so you can see where the header ends.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<aside class="tuner" id="tuner" aria-label="3D book settings" hidden>
+  <div class="tuner__head">
+    <strong>3D book settings</strong>
+    <button type="button" class="tuner__btn" id="tuner-toggle" aria-expanded="true" aria-label="Settings">
+      <svg class="icon tuner__icon" viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>
+      <span class="tuner__label">Hide</span>
+    </button>
+  </div>
+  <div class="tuner__body" id="tuner-body"></div>
+  <div class="tuner__foot">
+    <button type="button" class="tuner__btn" id="tuner-reset">Reset</button>
+    <button type="button" class="tuner__btn" id="tuner-copy">Copy values</button>
+  </div>
+  <div class="tuner__status" id="tuner-status" aria-live="polite"></div>
+</aside>
+
+<script>
+(function () {
+  // ===========================================================================================
+  // A. DATA
+  // Shaped like what the app has for each featured book (see README → Data):
+  //   title, tm, sv, spine, logo: see script S (spines + shelf)
+  //   cover   book.cover (Image: src, width, height) — width/height give the 3D book its ratio
+  //   back    book.backgroundColor (generated from the cover) — boards + spine
+  //   palette book.colors (book.palette, generated from the cover: 1–4 colours, most used first)
+  //           — the colour backdrop (H)
+  //   designCommentary  book.designCommentary (existing field, edited in the CMS)
+  //   href    book.href
+  //   authors book.authors (Profile: name, avatar, backgroundColour, foregroundColour)
+  // Placeholder content: covers supplied for the mockup, commentary written as examples.
+  // ===========================================================================================
+  const features = [
+    { title: 'Spiced', tm: 1.0, sv: 1.0,
+      spine: { font: 'sans', upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_1__',   // the publisher's uploaded logo (placeholder marks)
+      cover: { src: 'data:image/jpeg;base64,__COVER_1__', width: 800, height: 1178 }, back: '#7b1650', href: '#',
+      palette: ['#7e1951', '#d874a8', '#ac5534', '#e0a3c4'],
+      designCommentary: 'Bold colour blocking that feels as layered as the spice blends inside.',
+      authors: [{ name: 'Priya Mani', bg: '#d670a6', fg: '#1d1d1b' }] },
+    { title: 'Kitchening', tm: 1.12, sv: 0.93,
+      spine: { font: 'serif', upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_2__',   // the publisher's uploaded logo (placeholder marks)
+      cover: { src: 'data:image/jpeg;base64,__COVER_2__', width: 800, height: 1127 }, back: '#1f74c4', href: '#',
+      palette: ['#0081c5'],
+      designCommentary: 'Woodcut-style illustration and a rolling-pin title make everyday cooking feel joyful.',
+      authors: [{ name: 'Jeremy Lee', bg: '#fae068', fg: '#1d1d1b' }] },
+    { title: 'Midnight Spaghetti', tm: 0.84, sv: 0.88,
+      spine: { font: 'serif' },   // guessed: stand-in for a vision step at upload
+      logo: null,   // the publisher's uploaded logo (placeholder marks)
+      cover: { src: 'data:image/jpeg;base64,__COVER_3__', width: 800, height: 1047 }, back: '#d7231f', href: '#',
+      palette: ['#e01d23', '#eb1b21', '#e9ece4', '#7f0f10'],
+      designCommentary: 'One plate, one colour, one big serif: a cover as quick and satisfying as the recipes.',
+      authors: [{ name: 'Caroline Griffiths', bg: '#ed7656', fg: '#1d1d1b' }] },
+    { title: 'Japanese Bakehouse', tm: 1.0, sv: 0.97,
+      spine: { font: 'sans' },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_3__',   // the publisher's uploaded logo (placeholder marks)
+      cover: { src: 'data:image/jpeg;base64,__COVER_4__', width: 800, height: 1048 }, back: '#0f5a4f', href: '#',
+      palette: ['#014842', '#045850', '#00453e', '#046d67'],
+      designCommentary: 'A single loaf in raking light. Calm, precise and quietly confident.',
+      authors: [{ name: 'Satoshi Narusawa', bg: '#c7e171', fg: '#1d1d1b' }] },
+    { title: 'The Modern Pie Maker', tm: 0.92, sv: 0.9,
+      spine: { font: 'sans', upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_4__',   // the publisher's uploaded logo (placeholder marks)
+      cover: { src: 'data:image/jpeg;base64,__COVER_5__', width: 800, height: 1026 }, back: '#cfc7bb', href: '#',
+      palette: ['#d5cdc0'],
+      designCommentary: 'Copper foil and an art deco crust turn the humble pie into a centrepiece.',
+      authors: [{ name: 'Calum Franklin', bg: '#ddd8d1', fg: '#1d1d1b' }] }
+  ]
+
+  // Slide 0 is the landing slide; slides 1…n-1 are books
+  const slides = [{ isTitle: true }].concat(features.map(function (f) { return { feature: f } }))
+  const n = slides.length
+  const STACK_SIZE = 5              // books on the landing shelf (named stack-1…stack-5)
+  const COMMENTARY_IDLE_MS = 1200        // idle time after a book settles before its design commentary shows
+  let current = 0
+  let busy = false                  // true while a loop-around sequence (D) is running
+
+  const site = document.getElementById('site')
+  const carousel = document.getElementById('carousel')
+  const track = document.getElementById('track')
+
+  // Timing values live in CSS (section 1) so the dev panel can change them; read them here
+  function cssNumber(name, fallback) {
+    const v = parseFloat(getComputedStyle(site).getPropertyValue(name))
+    return isNaN(v) ? fallback : v
+  }
+  function cssSeconds(name, fallback) { return cssNumber(name, fallback) * 1000 }
+  function moveMs() { return cssSeconds('--move', 1.3) }
+  function autoMs() { return cssSeconds('--auto', 5) }
+
+  // ===========================================================================================
+  // B. BUILDING THE DOM
+  // ===========================================================================================
+  function initials(name) {
+    return name.split(' ').map(function (p) { return p[0] }).slice(0, 2).join('')
+  }
+
+  // Stand-in for <Avatar>: initials on the profile colour (the app shows the photo)
+  function avatar(person) {
+    const el = document.createElement('span')
+    el.className = 'avatar'
+    el.style.setProperty('--a-bg', person.bg)
+    el.style.setProperty('--a-fg', person.fg)
+    el.textContent = initials(person.name)
+    return el
+  }
+
+  function todayLabel() {
+    const d = new Date()
+    return d.toLocaleDateString('en-GB', { weekday: 'short' }) + ' ' + d.getDate() + ' ' +
+      d.toLocaleDateString('en-GB', { month: 'short' })
+  }
+
+  // The 3D book: one element per face (see CSS section 7). Order matters only for readability;
+  // depth sorting is done by the browser in 3D.
+  function book3d(feature) {
+    const wrap = document.createElement('div')
+    wrap.className = 'book3d-wrap'
+    const book = document.createElement('div')
+    book.className = 'book3d'
+    book.style.setProperty('--back', feature.back)
+    book.innerHTML =
+      '<div class="b3-back"></div>' +
+      '<div class="b3-side b3-back-edge"></div><div class="b3-top b3-back-top"></div><div class="b3-top b3-back-bottom"></div>' +
+      '<div class="b3-side b3-pages-side"></div><div class="b3-top b3-pages-top"></div><div class="b3-top b3-pages-bottom"></div>' +
+      '<div class="b3-side b3-spine"></div>' +
+      '<div class="b3-side b3-front-edge"></div><div class="b3-top b3-front-top"></div><div class="b3-top b3-front-bottom"></div>' +
+      '<img class="b3-front" alt=""><div class="b3-shade"></div><div class="b3-sheen"></div>'
+    const img = book.querySelector('img')
+    img.decoding = 'async'
+    img.src = feature.cover.src
+    wrap.appendChild(book)
+    return wrap
+  }
+
+  function buildSlide(slide) {
+    const el = document.createElement('a')
+    el.href = '#'
+    if (slide.isTitle) {
+      el.className = 'slide slide--title'
+      el.innerHTML = '<div class="title-copy"><p class="all-caps"></p><h2>Today’s Specials</h2></div>'
+      el.querySelector('p').textContent = todayLabel()
+      return el
+    }
+    const f = slide.feature
+    el.className = 'slide slide--feature'
+    el.setAttribute('aria-label', 'Cookbook by ' + f.authors.map(function (a) { return a.name }).join(', '))
+    // Book width follows the cover's own proportions
+    el.style.setProperty('--ratio', (f.cover.width / f.cover.height).toFixed(4))
+    el.appendChild(book3d(f))
+    return el
+  }
+
+  const slideEls = slides.map(buildSlide)
+  slideEls.forEach(function (el, i) {
+    track.appendChild(el)
+    // Mark a slide "settled" when it finishes moving, so off-screen ones stop being painted
+    el.addEventListener('transitionend', function (e) {
+      if (e.target === el && e.propertyName === 'translate') { el.setAttribute('data-settled', ''); el.removeAttribute('data-shelf-exit') }
+    })
+    // Peeking books and the stack are clickable; the book in focus is a link to its page (in the app a
+    // real <Link>; the mockup can only say so)
+    el.addEventListener('click', function (e) {
+      e.preventDefault()
+      const pos = el.dataset.pos
+      if (pos.indexOf('stack-') === 0) go(i, true)                         // a spine on the shelf: pull that book off the shelf
+      else if (pos === 'next') go(current + 1)
+      else if (pos === 'prev') go(current - 1)
+      else { mockOpenBook(slides[i].feature); return }
+      e.stopPropagation()
+    })
+  })
+
+  // ===========================================================================================
+  // S0. SPINE LIBRARY (colour guessing, building and fitting a spine, stencilling a logo)
+  // ===========================================================================================
+  // ---- Colour helpers -----------------------------------------------------------------------
+  function toHex(rgb) { return '#' + rgb.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2) }).join('') }
+  function parseHex(hex) { const v = parseInt(hex.slice(1), 16); return [v >> 16, (v >> 8) & 255, v & 255] }
+  function lum(rgb) {
+    const c = rgb.map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4) })
+    return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
+  }
+  function contrast(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + .05) / (Math.min(la, lb) + .05) }
+  function saturation(rgb) { const mx = Math.max.apply(null, rgb), mn = Math.min.apply(null, rgb); return mx === 0 ? 0 : (mx - mn) / mx }
+  function distance(a, b) { return Math.hypot((a[0] - b[0]) * .9, (a[1] - b[1]) * 1.1, (a[2] - b[2]) * .8) }
+
+  // ---- Guessing a spine's colours from its cover -----------------------------------------------
+  // Spines usually repeat the cover's main background colour and set the title in the colour the
+  // cover's own title is in. We can't read the title, but titles sit in the top of a cover and
+  // contrast with the background, so: background = the commonest colour round the cover's edges;
+  // lettering = the strongest-contrast, most colourful colour in the top quarter of the cover that
+  // isn't the background; accent = the most colourful other colour anywhere on the cover.
+  // In the app this runs once per cover next to the palette job (src/jobs/lib/generate-palette,
+  // which already reads the image with sharp) and the result is stored on the book.
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      const img = new Image()
+      img.onload = function () { resolve(img) }
+      img.onerror = reject
+      img.src = src
+    })
+  }
+
+  function histogram(data, W, H, x0, y0, x1, y1, step) {
+    // 4 bits per channel; remember the average real colour of each bin
+    const bins = {}
+    let total = 0
+    for (let y = y0; y < y1; y += step) {
+      for (let x = x0; x < x1; x += step) {
+        const i = (y * W + x) * 4
+        const r = data[i], g = data[i + 1], b = data[i + 2]
+        const key = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4)
+        const bin = bins[key] || (bins[key] = { n: 0, r: 0, g: 0, b: 0 })
+        bin.n++; bin.r += r; bin.g += g; bin.b += b; total++
+      }
+    }
+    return Object.keys(bins).map(function (k) {
+      const bin = bins[k]
+      return { share: bin.n / total, rgb: [bin.r / bin.n, bin.g / bin.n, bin.b / bin.n] }
+    }).sort(function (a, b) { return b.share - a.share })
+  }
+
+  function mergeClose(list, threshold) {
+    const out = []
+    list.forEach(function (c) {
+      const hit = out.filter(function (o) { return distance(o.rgb, c.rgb) < threshold })[0]
+      if (hit) {
+        const total = hit.share + c.share
+        hit.rgb = hit.rgb.map(function (v, i) { return (v * hit.share + c.rgb[i] * c.share) / total })
+        hit.share = total
+      } else out.push({ share: c.share, rgb: c.rgb.slice() })
+    })
+    return out.sort(function (a, b) { return b.share - a.share })
+  }
+
+  function analyseCover(img) {
+    const W = 320, H = Math.round(W * img.naturalHeight / img.naturalWidth)
+    const canvas = document.createElement('canvas')
+    canvas.width = W; canvas.height = H
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(img, 0, 0, W, H)
+    const data = ctx.getImageData(0, 0, W, H).data
+
+    // Background: the commonest colour in the outer 6% of the cover (left edge counts double: it is
+    // the edge the spine is bound to)
+    const edge = Math.max(2, Math.round(W * .05))
+    const left = histogram(data, W, H, 0, 0, edge, H, 1)
+    const rest = histogram(data, W, H, 0, 0, W, edge, 1).concat(histogram(data, W, H, 0, H - edge, W, H, 1), histogram(data, W, H, W - edge, 0, W, H, 1))
+    const merged = mergeClose(left.concat(left, rest), 46)
+    const bg = merged[0].rgb
+
+    // Lettering: top quarter of the cover
+    const top = mergeClose(histogram(data, W, H, 0, 0, W, Math.round(H * .26), 1), 40)
+    let best = null
+    top.forEach(function (c) {
+      if (c.share < .0035 || distance(c.rgb, bg) < 70) return
+      const score = Math.min(contrast(c.rgb, bg), 8) * (.55 + .45 * saturation(c.rgb))
+      if (!best || score > best.score) best = { rgb: c.rgb, score: score, ratio: contrast(c.rgb, bg) }
+    })
+    let fg = best && best.ratio >= 1.8 ? best.rgb : (contrast([255, 255, 255], bg) > contrast([20, 20, 20], bg) ? [246, 242, 233] : [24, 22, 20])
+
+    // Accent: the most colourful other colour on the whole cover
+    const all = mergeClose(histogram(data, W, H, 0, 0, W, H, 1), 50)
+    let accent = null
+    all.forEach(function (c) {
+      if (c.share < .02 || distance(c.rgb, bg) < 70 || distance(c.rgb, fg) < 50) return
+      const score = c.share * 3 + saturation(c.rgb) * Math.min(contrast(c.rgb, bg), 5)
+      if (!accent || score > accent.score) accent = { rgb: c.rgb, score: score }
+    })
+    return { bg: toHex(bg), fg: toHex(fg), accent: toHex(accent ? accent.rgb : fg), fgContrast: +contrast(fg, bg).toFixed(2), fromCover: !!best }
+  }
+
+  // ---- Building a spine ------------------------------------------------------------------------
+  // spec = { title, author, font ('sans' | 'serif'), upper, bg, fg, logo }
+  function buildSpine(spec) {
+    const el = document.createElement('div')
+    el.className = 'spine spine--' + spec.font + (spec.upper ? ' spine--upper' : '')
+    el.innerHTML = '<div class="spine__ink"><span class="spine__title"></span><span class="spine__author"></span></div>'
+    el.querySelector('.spine__title').textContent = spec.title
+    el.querySelector('.spine__author').textContent = spec.author
+    if (spec.logo) {
+      const logo = document.createElement('img')
+      logo.className = 'spine__logo'
+      logo.alt = ''
+      logo.src = spec.logo
+      el.appendChild(logo)
+    }
+    paintSpine(el, spec)
+    return el
+  }
+
+  function paintSpine(el, spec) {
+    el.style.setProperty('--sbg', spec.bg)
+    el.style.setProperty('--sfg', spec.fg)
+    el.style.setProperty('--sacc', spec.accent)
+  }
+
+  // Sets the title and author sizes so the title fits the spine. Sizes are in % of the spine's
+  // width, and the spine's height is `aspect` times its width, so this needs no pixels and runs
+  // once, after the fonts have loaded.
+  const measureCanvas = document.createElement('canvas').getContext('2d')
+  function textEm(el, text) {
+    const cs = getComputedStyle(el)
+    measureCanvas.font = (cs.fontStyle === 'italic' ? 'italic ' : '') + cs.fontWeight + ' 100px ' + cs.fontFamily
+    if (cs.textTransform === 'uppercase') text = text.toUpperCase()
+    const tracking = parseFloat(cs.letterSpacing) / parseFloat(cs.fontSize) || 0
+    return measureCanvas.measureText(text).width / 100 + tracking * text.length
+  }
+
+  function fitSpine(el, spec, aspect) {
+    const title = el.querySelector('.spine__title'), author = el.querySelector('.spine__author')
+    const heightCqw = aspect * 100
+    const hasLogo = !!spec.logo
+    const room = heightCqw * (hasLogo ? .62 : .78)                 // the length the title and author can use, in cqw
+    const titleEm = textEm(title, spec.title), authorEm = textEm(author, spec.author) * 1   // author is upper case with .1em tracking
+    const authorEmTracked = authorEm + spec.author.length * .1
+    // Title: as thick as 52% of the spine's width, or as long as 70% of the room
+    let titleSize = Math.min(52, room * (spec.author ? .72 : 1) / titleEm)
+    titleSize = Math.max(titleSize, 14)
+    const authorSize = Math.min(titleSize * .42, 17, (room - titleSize * titleEm) * .9 / authorEmTracked)
+    el.style.setProperty('--title-size', titleSize.toFixed(2))
+    el.style.setProperty('--author-size', Math.max(authorSize, 7).toFixed(2))
+  }
+
+  // ---- Publisher marks ------------------------------------------------------------------------------
+  // Uploaded logos come in whatever colours and backgrounds they were made with (often a dark mark
+  // on an opaque white JPEG or PNG). A spine needs one flat colour, so we turn the logo into a
+  // stencil: whatever differs from the logo's background (its corner colour) is "ink", and the ink is
+  // filled with the spine's lettering colour. It works for transparent PNGs too (the alpha is used).
+  // In the app this is a one-off job at upload time (sharp), stored per publisher as a white PNG that
+  // can then be recoloured in CSS with `mask-image`.
+  function stencilLogo(src, hex) {
+    return loadImage(src).then(function (img) {
+      const W = img.naturalWidth, H = img.naturalHeight
+      const canvas = document.createElement('canvas')
+      canvas.width = W; canvas.height = H
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(img, 0, 0)
+      const px = ctx.getImageData(0, 0, W, H), d = px.data
+      // background = average of the four corners
+      const corner = [0, 0, 0]
+      const k = Math.max(2, Math.round(Math.min(W, H) * .03))
+      let count = 0
+      ;[[0, 0], [W - k, 0], [0, H - k], [W - k, H - k]].forEach(function (c) {
+        for (let y = c[1]; y < c[1] + k; y++) for (let x = c[0]; x < c[0] + k; x++) {
+          const i = (y * W + x) * 4
+          corner[0] += d[i]; corner[1] += d[i + 1]; corner[2] += d[i + 2]; count++
+        }
+      })
+      const bg = corner.map(function (v) { return v / count })
+      const ink = parseHex(hex)
+      let minX = W, minY = H, maxX = 0, maxY = 0
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4
+        let a = d[i + 3] / 255
+        if (a > .98) {
+          const diff = Math.max(Math.abs(d[i] - bg[0]), Math.abs(d[i + 1] - bg[1]), Math.abs(d[i + 2] - bg[2]))
+          const t = Math.min(1, Math.max(0, (diff - 28) / 90))
+          a = t * t * (3 - 2 * t)
+        }
+        d[i] = ink[0]; d[i + 1] = ink[1]; d[i + 2] = ink[2]; d[i + 3] = Math.round(a * 255)
+        if (a > .15) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y }
+      }
+      ctx.putImageData(px, 0, 0)
+      if (maxX <= minX) return src
+      const out = document.createElement('canvas')   // crop to the mark itself
+      out.width = maxX - minX + 1; out.height = maxY - minY + 1
+      out.getContext('2d').drawImage(canvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height)
+      return out.toDataURL('image/png')
+    })
+  }
+
+
+  // ===========================================================================================
+  // C. POSITIONS + RENDER
+  // `d` = how many places after the current slide a slide is (wrapping round).
+  // ===========================================================================================
+  function side(pos) {
+    if (pos === 'prev' || pos === 'off-prev') return 'left'
+    if (pos === 'next' || pos === 'off-next' || (pos && pos.indexOf('stack-') === 0)) return 'right'
+    return 'centre'
+  }
+  function isOff(pos) { return !!pos && pos.indexOf('off') === 0 }
+  function isRightVisible(pos) { return pos === 'next' || (!!pos && pos.indexOf('stack-') === 0) }
+
+  function positionFor(d, was) {
+    if (d === 0) return 'current'
+    if (slides[current].isTitle) return d <= STACK_SIZE ? 'stack-' + d : 'off-next'
+    if (d === 1) return 'next'
+    if (d === n - 1) return 'prev'
+    // Off-screen books wait on the side they left by, so nothing sweeps across the screen
+    if (side(was) === 'right') return 'off-next'
+    if (side(was) === 'left') return 'off-prev'
+    return d <= n / 2 ? 'off-next' : 'off-prev'
+  }
+
+  // All position changes go through here so the "settled" flag is never stale
+  function setPos(el, pos) {
+    if (el.dataset.pos !== pos) el.removeAttribute('data-settled')
+    el.dataset.pos = pos
+  }
+
+  // Move slides without animating (used to reposition books that are off screen)
+  function placeInstantly(els, pos) {
+    els.forEach(function (el) { el.classList.add('no-anim'); setPos(el, pos) })
+    void track.offsetWidth
+    els.forEach(function (el) { el.classList.remove('no-anim') })
+    void track.offsetWidth
+  }
+
+  // dir: 1 forward, -1 back. Rule: a book only enters from the edge it travels from and only
+  // leaves by the edge it is nearest. Books that need to come in from the other side are first
+  // placed (unseen) just outside that edge, then animated in.
+  function render(dir) {
+    dir = dir || 1
+    const plan = slideEls.map(function (el, i) {
+      const d = ((i - current) % n + n) % n
+      const was = el.dataset.pos
+      let pos = positionFor(d, was)
+      let stage = null
+      // A visible book can't jump to the other side: let it leave by its own edge instead
+      if (isRightVisible(was) && pos === 'prev') pos = 'off-next'
+      if (was === 'prev' && isRightVisible(pos)) pos = 'off-prev'
+      if (isOff(was)) {
+        if (isOff(pos)) {
+          if (pos !== was) stage = pos                       // waiting on the wrong side
+        } else {
+          const entry = isRightVisible(pos) ? 'off-next'
+            : pos === 'prev' ? 'off-prev'
+            : (dir > 0 ? 'off-next' : 'off-prev')
+          if (entry !== was) stage = entry
+        }
+      }
+      return { el: el, pos: pos, stage: stage }
+    })
+
+    plan.filter(function (p) { return p.stage }).forEach(function (p) { placeInstantly([p.el], p.stage) })
+
+    plan.forEach(function (p) {
+      setPos(p.el, p.pos)
+      const hidden = isOff(p.pos)
+      p.el.setAttribute('aria-hidden', hidden ? 'true' : 'false')
+      p.el.tabIndex = hidden ? -1 : 0
+      p.el.title = p.pos === 'next' ? 'Next' : p.pos === 'prev' ? 'Previous' : ''
+    })
+    afterMove()
+  }
+
+  // Everything that follows the slide in focus
+  function afterMove() {
+    carousel.toggleAttribute('data-landing', !!slides[current].isTitle)
+    updateCredit()
+    scheduleCommentary()
+    updateBackdrop()
+    startTimer()
+  }
+
+  // ===========================================================================================
+  // D. LOOP-AROUND SEQUENCES + NAVIGATION
+  // Two moves need choreography so books never fly across the screen:
+  //   forward into the landing slide  — books on screen leave left; once off screen they are moved
+  //                                     to the right edge unseen and slide back in as the stack
+  //   backward out of the landing slide — the stack slips quickly off to the right; once off screen
+  //                                     the books are lined up off the left edge and the last book
+  //                                     slides in from the left
+  // Each waits for the books to actually be off screen (not a timer), so a slow frame can't
+  // cause a visible jump.
+  // ===========================================================================================
+  function whenBooksOffscreen(cb) {
+    const started = performance.now()
+    function check() {
+      const box = carousel.getBoundingClientRect()
+      const allOff = slideEls.every(function (el, i) {
+        if (slides[i].isTitle) return true
+        const r = el.querySelector('.book3d').getBoundingClientRect()
+        return r.right <= box.left || r.left >= box.right
+      })
+      if (allOff || performance.now() - started > 2500) cb()
+      else requestAnimationFrame(check)
+    }
+    requestAnimationFrame(check)
+  }
+
+  const bookEls = slideEls.filter(function (_, i) { return !slides[i].isTitle })
+
+  // =============================================================================================
+  // S. SPINES + SHELF   (this exploration; everything the main mockup doesn't have)
+  //
+  // What is real and what is guessed. A spine needs: a background colour, a lettering colour, a
+  // typeface and a layout for the title, the author, and (optionally) the publisher's mark.
+  //   - colours: guessed from the cover image, automatically (analyseCover above)
+  //   - typeface: `feature.spine` below: sans or serif, and capitals or not. The cover's lettering can't
+  //     be identified by code, so in this mockup these were chosen by looking at each cover. In the app
+  //     it would be one small field on the book, filled in by a vision model at upload time (or picked by
+  //     an editor) and editable in the CMS. Every spine otherwise has the same layout.
+  //   - publisher mark: the publisher's uploaded logo, turned into a one-colour stencil (stencilLogo)
+  //   - thickness and height: not known today; the mockup varies them by hand (feature.tm / sv /
+  //     filler.hv). A real page count would give true thickness.
+  // The decorative books are placeholders: invented titles, no covers, there to make a shelf.
+  // =============================================================================================
+  const SHELF_FILLERS = [
+    { title: 'Salt & Smoke', author: 'R. Okafor', font: 'sans', upper: true, bg: '#33402f', fg: '#ecdcb8', tm: .78, hv: .84 },
+    { title: 'The Slow Table', author: 'M. Ellery', font: 'serif', bg: '#4b2b2e', fg: '#ecc9a2', tm: .98, hv: .98 },
+    { title: 'Brine', author: 'T. Haldane', font: 'sans', upper: true, bg: '#dad2bf', fg: '#27332c', tm: .68, hv: .78 },
+    { title: 'Orchard Year', author: 'J. Anwar', font: 'serif', bg: '#2d3f59', fg: '#f2dba3', tm: 1.1, hv: .93 },
+    { title: 'Crumb', author: 'S. Delacroix', font: 'sans', upper: true, bg: '#c9573b', fg: '#f8ecde', tm: .76, hv: .88 }
+  ]
+  const SHELF_PILE = [   // a few books lying flat at the end of the shelf
+    { title: 'Grain', author: 'L. Voss', font: 'sans', upper: true, bg: '#26423b', fg: '#e7d7aa', tm: .8, len: .5 },
+    { title: 'A Year of Pickles', author: 'N. Barros', font: 'serif', bg: '#b8493b', fg: '#f6e2cf', tm: .72, len: .44 },
+    { title: 'Simmer', author: 'P. Lindqvist', font: 'sans', bg: '#e1d6bd', fg: '#2c3a31', tm: .86, len: .47 }
+  ]
+  const SHELF_PATTERN = ['f', 'b', 'f', 'b', 'b', 'f', 'b', 'f', 'b', 'f', 'P']   // b = featured book, f = decorative, P = the flat pile
+  const SPINE_OPTIONS = { mode: 'guessed', logos: true, fillers: true, hVar: 1, tVar: 1 }
+
+  const shelf = document.getElementById('shelf')
+  const spines = []                // one per featured book: { index, feature, slideEl, face, guess, logo, node }
+  const fillerNodes = []           // decorative upright books: { data, host }
+  const pileNodes = []             // decorative flat books
+  const shelfBoard = document.createElement('div')
+  shelfBoard.className = 'shelf__board'
+  shelf.innerHTML = '<div class="shelf__glow"></div>'
+  shelf.appendChild(shelfBoard)
+
+  slides.forEach(function (slide, index) {
+    if (!slide.feature) return
+    slideEls[index].style.setProperty('--i', spines.length)
+    spines.push({ index: index, feature: slide.feature, slideEl: slideEls[index], face: slideEls[index].querySelector('.b3-spine'), tm: slide.feature.tm || 1, sv: slide.feature.sv || 1 })
+  })
+
+  function readableOn(hex) { return contrast(parseHex(hex), [255, 255, 255]) > contrast(parseHex(hex), [24, 22, 20]) ? '#f6f2e9' : '#181614' }
+
+  function specFor(e) {
+    const f = e.feature, g = e.guess
+    if (SPINE_OPTIONS.mode === 'plain' || !g) {   // the baseline to compare against: the book's colour and white lettering
+      const ink = readableOn(f.back)
+      return { title: f.title, author: f.authors[0].name, font: 'sans', upper: false, bg: f.back, fg: ink, ink: ink, logo: null }
+    }
+    return { title: f.title, author: f.authors[0].name, font: f.spine.font, upper: !!f.spine.upper, bg: g.bg, fg: g.fg, ink: g.ink, logo: SPINE_OPTIONS.logos ? e.logo : null }
+  }
+
+  const FONT_LOADS = { sans: '500 20px "DM Sans"', serif: '600 20px "Fraunces"' }
+
+  // (Re)build the spine design on every featured book, then fit its lettering
+  function paintSpines() {
+    spines.forEach(function (e) {
+      const spec = specFor(e)
+      if (e.node) e.node.remove()
+      e.node = buildSpine(spec)
+      e.spec = spec
+      e.face.appendChild(e.node)
+      e.node.style.setProperty('--sink', spec.ink || spec.fg)
+      e.slideEl.querySelector('.book3d').style.setProperty('--back', spec.bg)
+    })
+    return Promise.all(spines.map(function (e) { return document.fonts.load(FONT_LOADS[e.spec.font]) })).then(function () {
+      spines.forEach(function (e) { fitSpine(e.node, e.spec, e.face.offsetHeight / e.face.offsetWidth); e.node.setAttribute('data-ready', '') })
+    })
+  }
+
+  function applyThickness() {
+    spines.forEach(function (e) { e.slideEl.style.setProperty('--tm', (1 + (e.tm - 1) * SPINE_OPTIONS.tVar).toFixed(3)) })
+  }
+
+  // ---- Where everything stands -------------------------------------------------------------------
+  function layoutShelf() {
+    const W = carousel.clientWidth
+    if (!W || !spines.length) return
+    applyThickness()
+    const lg = W >= 1024, md = W >= 640
+    const hBase = bookEls[0].querySelector('.book3d').offsetHeight
+    const tBase = spines[0].face.offsetWidth / (1 + (spines[0].tm - 1) * SPINE_OPTIONS.tVar)
+    const baseScale = lg ? 1.08 : md ? .95 : .74
+    const leftLimit = lg ? 620 : md ? 360 : 14
+    const rightEdge = W - (lg ? 56 : md ? 40 : 14)
+    const gap = Math.max(1, Math.round(hBase / 300))
+    const trackH = track.offsetHeight
+    const B = Math.round(trackH * .06 + 16)
+    site.style.setProperty('--shelf-b', B + 'px')
+    const baseline = track.offsetTop + trackH - B
+
+    function item(kind, data, w, h) { return { kind: kind, data: data, w: w, h: h } }
+    function sequence(withFillers, withPile) {
+      const out = []
+      let b = 0, f = 0
+      SHELF_PATTERN.forEach(function (p) {
+        if (p === 'b' && b < spines.length) {
+          const e = spines[b++]
+          const sv = 1 - (1 - e.sv) * SPINE_OPTIONS.hVar
+          out.push(item('book', e, e.face.offsetWidth * sv, hBase * sv))
+        } else if (p === 'f' && withFillers && f < SHELF_FILLERS.length) {
+          const d = SHELF_FILLERS[f++]
+          out.push(item('filler', d, tBase * (1 + (d.tm - 1) * SPINE_OPTIONS.tVar), hBase * (1 - (1 - d.hv) * SPINE_OPTIONS.hVar)))
+        } else if (p === 'P' && withPile) {
+          let w = 0
+          SHELF_PILE.forEach(function (d) { w = Math.max(w, d.len * hBase) })
+          out.push(item('pile', SHELF_PILE, w, 0))
+        }
+      })
+      while (b < spines.length) { const e = spines[b++]; out.push(item('book', e, e.face.offsetWidth * e.sv, hBase * e.sv)) }
+      return out
+    }
+    function fitOf(items) {
+      const sum = items.reduce(function (t, it) { return t + it.w }, 0)
+      return (rightEdge - leftLimit - gap * (items.length - 1)) / (baseScale * sum)
+    }
+
+    let withFillers = SPINE_OPTIONS.fillers, withPile = SPINE_OPTIONS.fillers
+    let items = sequence(withFillers, withPile)
+    while (fitOf(items) < .86 && (withPile || withFillers)) {   // not enough room: lose the pile, then the decorative books
+      if (withPile) withPile = false
+      else withFillers = false
+      items = sequence(withFillers, withPile)
+    }
+    const s = baseScale * Math.min(1, fitOf(items))
+    const total = s * items.reduce(function (t, it) { return t + it.w }, 0) + gap * (items.length - 1)
+    let x = leftLimit + Math.max(0, (rightEdge - leftLimit - total) / 2)   // centred in the space to the right of the title
+
+    fillerNodes.forEach(function (n) { n.host.style.display = 'none' })
+    pileNodes.forEach(function (n) { n.style.display = 'none' })
+    items.forEach(function (it) {
+      const w = it.w * s
+      if (it.kind === 'book') {
+        const sv = it.h / hBase
+        it.data.slideEl.style.setProperty('--shelf-x', (x + w / 2).toFixed(1))
+        it.data.slideEl.style.setProperty('--sv', (s * sv).toFixed(4))
+      } else if (it.kind === 'filler') {
+        const n = fillerNodes.filter(function (m) { return m.data === it.data })[0]
+        if (n) {
+          n.host.style.cssText = 'display:block;left:' + x.toFixed(1) + 'px;top:' + (baseline - it.h * s).toFixed(1) + 'px;width:' + w.toFixed(1) + 'px;height:' + (it.h * s).toFixed(1) + 'px'
+        }
+      } else {
+        let up = 0
+        pileNodes.forEach(function (flat, i) {
+          const d = SHELF_PILE[i], len = d.len * hBase * s, thick = tBase * (1 + (d.tm - 1) * SPINE_OPTIONS.tVar) * s
+          const nudge = [0, 9, -5][i] * s
+          up += thick
+          flat.style.cssText = 'display:block;left:' + (x + nudge).toFixed(1) + 'px;top:' + (baseline - up).toFixed(1) + 'px;width:' + len.toFixed(1) + 'px;height:' + thick.toFixed(1) + 'px'
+          const inner = flat.firstChild   // an upright spine turned a quarter turn anticlockwise, so its title reads left to right
+          inner.style.width = thick.toFixed(1) + 'px'
+          inner.style.height = len.toFixed(1) + 'px'
+          inner.style.top = thick.toFixed(1) + 'px'
+          inner.style.transform = 'rotate(-90deg)'
+        })
+      }
+      x += w + gap
+    })
+    const boardLeft = Math.max(0, leftLimit + Math.max(0, (rightEdge - leftLimit - total) / 2) - 40)
+    shelfBoard.style.cssText = 'left:' + boardLeft.toFixed(1) + 'px;right:0;top:' + baseline.toFixed(1) + 'px'
+  }
+
+  // ---- Decorative books ----------------------------------------------------------------------------
+  function buildFillers() {
+    const hBase = bookEls[0].querySelector('.book3d').offsetHeight || 400
+    const tBase = spines[0].face.offsetWidth || 50
+    SHELF_FILLERS.forEach(function (d) {
+      const host = document.createElement('div')
+      host.className = 'shelf__book'
+      host.style.display = 'none'
+      const node = buildSpine({ title: d.title, author: d.author, font: d.font, upper: d.upper, bg: d.bg, fg: d.fg, logo: null })
+      host.appendChild(node)
+      shelf.appendChild(host)
+      fillerNodes.push({ data: d, host: host, node: node, aspect: (hBase * d.hv) / (tBase * d.tm) })
+    })
+    SHELF_PILE.forEach(function (d) {
+      const flat = document.createElement('div')
+      flat.className = 'shelf__flat'
+      flat.style.display = 'none'
+      const holder = document.createElement('div')
+      holder.className = 'shelf__flatspine'
+      holder.style.cssText = 'position:absolute;left:0;transform-origin:0 0'
+      holder.appendChild(buildSpine({ title: d.title, author: d.author, font: d.font, upper: d.upper, bg: d.bg, fg: d.fg, logo: null }))
+      flat.appendChild(holder)
+      shelf.appendChild(flat)
+      pileNodes.push(flat)
+      d._aspect = d.len * hBase / (tBase * d.tm)
+    })
+  }
+
+  function fitDecorations() {
+    fillerNodes.forEach(function (n) { fitSpine(n.node, n.data, n.aspect); n.node.setAttribute('data-ready', '') })
+    pileNodes.forEach(function (flat, i) {
+      const d = SHELF_PILE[i], node = flat.querySelector('.spine')
+      fitSpine(node, d, d._aspect)
+      node.setAttribute('data-ready', '')
+    })
+  }
+
+  // Books leaving the shelf keep showing their spines while they slide away (CSS, section 6)
+  function markShelfExit(except) {
+    slideEls.forEach(function (el) { if (el !== except && (el.dataset.pos || '').indexOf('stack-') === 0) el.setAttribute('data-shelf-exit', '') })
+  }
+
+  // ---- Start ------------------------------------------------------------------------------------------
+  function initSpines() {
+    applyThickness()
+    buildFillers()
+    layoutShelf()
+    return Promise.all(spines.map(function (e) {
+      return loadImage(e.feature.cover.src).then(function (img) {
+        e.guess = analyseCover(img)
+        const g = e.guess
+        // the colour for small print (author, publisher mark): the lettering colour if it reads on the spine, else the accent
+        g.ink = contrast(parseHex(g.fg), parseHex(g.bg)) >= 3 ? g.fg : (contrast(parseHex(g.accent), parseHex(g.bg)) >= 3 ? g.accent : g.fg)
+        return e.feature.logo ? stencilLogo(e.feature.logo, g.ink).then(function (url) { e.logo = url }) : null
+      })
+    })).then(function () {
+      const loads = Object.keys(FONT_LOADS).map(function (k) { return document.fonts.load(FONT_LOADS[k]) })
+      return Promise.all([paintSpines(), Promise.all(loads)])
+    }).then(function () {
+      fitDecorations()
+      layoutShelf()
+      carousel.setAttribute('data-spines', '')
+      carousel.setAttribute('data-intro', '')
+      setTimeout(function () { carousel.removeAttribute('data-intro') }, 1800)
+    })
+  }
+
+  let shelfFrame = null
+  new ResizeObserver(function () {
+    cancelAnimationFrame(shelfFrame)
+    shelfFrame = requestAnimationFrame(layoutShelf)
+  }).observe(carousel)
+  initSpines()
+
+  // A readout of what was guessed, shown in the dev panel
+  function guessDebugEl() {
+    const root = document.createElement('div')
+    root.className = 'guess'
+    root.innerHTML = '<h4>How each spine was guessed</h4>'
+    const rows = document.createElement('div')
+    root.appendChild(rows)
+    function sw(hex) { return '<i class="guess__sw" style="background:' + hex + '" title="' + hex + '"></i>' }
+    function fill() {
+      rows.innerHTML = ''
+      spines.forEach(function (e) {
+        if (!e.guess) return
+        const g = e.guess, row = document.createElement('div')
+        row.className = 'guess__row'
+        row.innerHTML = '<b>' + e.feature.title + '</b><span>edge ' + sw(g.bg) + '</span><span>lettering ' + sw(g.fg) + ' <small>' + g.fgContrast + ':1</small></span><span>type: ' + e.feature.spine.font + (e.feature.spine.upper ? ', capitals' : '') + '</span>'
+        rows.appendChild(row)
+      })
+    }
+    fill()
+    setTimeout(fill, 600)
+    return root
+  }
+
+
+  function go(i, pull) {
+    if (busy) return
+    stopTimer()
+    const target = ((i % n) + n) % n
+
+    // Choosing a book from the shelf: it turns to face you and moves to the centre, the rest leave
+    if (pull && slides[current].isTitle) {
+      const chosen = slideEls[target]
+      chosen.classList.add('pulled')
+      setTimeout(function () { chosen.classList.remove('pulled') }, moveMs() + 100)
+      markShelfExit(chosen)
+      current = target
+      render(1)
+      return
+    }
+
+    // Forward into the landing slide (from anywhere but the first book)
+    if (slides[target].isTitle && current !== target && current !== 1) {
+      busy = true
+      current = target
+      carousel.toggleAttribute('data-landing', true)
+      updateCredit()
+      scheduleCommentary()
+      updateBackdrop()
+      slideEls.forEach(function (el, idx) {
+        if (slides[idx].isTitle) setPos(el, 'current')
+        else if (side(el.dataset.pos) === 'right') setPos(el, 'off-next')   // already right: stay there
+        else setPos(el, 'off-prev')                                           // on screen: leave left
+      })
+      whenBooksOffscreen(function () {
+        placeInstantly(bookEls, 'off-next')
+        render(1)
+        setTimeout(function () { busy = false }, moveMs())
+      })
+      return
+    }
+
+    // Backward out of the landing slide (to the last book)
+    if (slides[current].isTitle && target === n - 1) {
+      busy = true
+      markShelfExit(null)
+      track.setAttribute('data-quick', '')
+      bookEls.forEach(function (el) { setPos(el, 'off-next') })
+      whenBooksOffscreen(function () {
+        track.removeAttribute('data-quick')
+        placeInstantly(bookEls, 'off-prev')
+        current = target
+        render(-1)
+        setTimeout(function () { busy = false }, moveMs())
+      })
+      return
+    }
+
+    if (slides[current].isTitle) markShelfExit(slideEls[target])
+    const forward = target === (current + 1) % n || (target > current && target !== (current + n - 1) % n)
+    current = target
+    render(forward ? 1 : -1)
+  }
+
+  // ===========================================================================================
+  // E. AUTHOR CREDIT
+  // ===========================================================================================
+  const credit = document.getElementById('credit')
+  let creditFor = null
+  let creditTimer = null
+  let previewCoAuthors = false   // dev panel only (K)
+
+  function updateCredit(force) {
+    const slide = slides[current]
+    if (creditFor === current && !force) return
+    creditFor = current
+    credit.removeAttribute('data-show')
+    clearTimeout(creditTimer)
+    if (!slide.feature) return
+    // Fade out, swap, fade in (no delay the very first time)
+    creditTimer = setTimeout(function () {
+      const authors = creditAuthors(slide.feature)
+      const names = authors.map(function (a) { return a.name })
+      const person = document.createElement('span')
+      person.className = 'credit__person'
+      person.title = names.join(', ')
+      const faces = document.createElement('span')
+      faces.className = 'credit__faces'
+      authors.slice(0, 3).forEach(function (a, i) {
+        const face = avatar(a)
+        face.style.zIndex = 3 - i        // first author on top
+        faces.appendChild(face)
+      })
+      person.appendChild(faces)
+      person.appendChild(document.createTextNode(authors[0].name))
+      if (authors.length > 1) {
+        const more = document.createElement('span')
+        more.className = 'credit__more'
+        more.textContent = '+' + (authors.length - 1)
+        person.appendChild(more)
+      }
+      credit.textContent = ''
+      credit.setAttribute('aria-label', 'By ' + names.join(', '))
+      credit.appendChild(person)
+      credit.setAttribute('data-show', '')
+    }, credit.textContent ? 250 : 0)
+  }
+
+  // ===========================================================================================
+  // F. DESIGN COMMENTARY
+  // ===========================================================================================
+  const commentary = document.getElementById('commentary')
+  const commentaryText = document.getElementById('commentary-text')
+  const commentaryLink = document.getElementById('commentary-link')
+  let commentaryTimer = null
+
+  // Mockup only: in the app this is a <Link> to the book's page
+  commentaryLink.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); mockOpenBook(slides[current].feature) })
+
+  // A tap away from the text: fade it out softly and show the book again
+  function dismissCommentary() {
+    clearTimeout(commentaryTimer)
+    carousel.setAttribute('data-dismissed', '')   // slower fade (CSS), cleared by the next move
+    commentary.removeAttribute('data-show')
+    track.removeAttribute('data-commentary')
+    carousel.removeAttribute('data-commentary')
+    commentaryLink.tabIndex = -1
+  }
+
+  function scheduleCommentary() {
+    clearTimeout(commentaryTimer)
+    carousel.removeAttribute('data-dismissed')
+    commentary.removeAttribute('data-show')
+    track.removeAttribute('data-commentary')
+    carousel.removeAttribute('data-commentary')
+    commentaryLink.tabIndex = -1
+    const f = slides[current].feature
+    if (!f || !f.designCommentary) return
+    commentaryTimer = setTimeout(function () {
+      commentaryText.textContent = f.designCommentary
+      commentaryLink.href = f.href
+      commentaryLink.setAttribute('aria-label', 'View book by ' + f.authors.map(function (a) { return a.name }).join(', '))
+      commentaryLink.tabIndex = 0
+      commentary.setAttribute('data-show', '')
+      track.setAttribute('data-commentary', '')
+      carousel.setAttribute('data-commentary', '')
+      updateHoverArrow('', null)   // taps dismiss now, so the hover arrow goes (back with the next mouse move)
+    }, moveMs() + COMMENTARY_IDLE_MS)
+  }
+
+  // ===========================================================================================
+  // G. AUTO-ADVANCE + PROGRESS LINE
+  // Each slide's segment fills over --auto seconds, starting once the slide has arrived (delay =
+  // slide duration), then the carousel moves on. Manual navigation restarts it on the new slide
+  // and it keeps running afterwards. Pauses while the tab is hidden. Off with reduced motion.
+  // The fill is a Web Animation on transform, so it runs on the compositor.
+  // ===========================================================================================
+  const progressFills = slides.map(function () {
+    const seg = document.createElement('div')
+    seg.className = 'progress__seg'
+    const fill = document.createElement('div')
+    fill.className = 'progress__fill'
+    seg.appendChild(fill)
+    document.getElementById('progress').appendChild(seg)
+    return fill
+  })
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let progress = null
+  let holdAuto = false   // dev panel only (K)
+
+  function stopTimer() {
+    if (progress) progress.cancel()
+    progress = null
+  }
+
+  function syncPause() {
+    if (!progress) return
+    if (document.hidden) progress.pause()
+    else progress.play()
+  }
+
+  function startTimer() {
+    stopTimer()
+    if (holdAuto) return
+    progressFills.forEach(function (fill, i) { fill.style.transform = i < current ? 'scaleX(1)' : 'scaleX(0)' })
+    if (reduceMotion.matches) {
+      progressFills[current].style.transform = 'scaleX(1)'
+      return
+    }
+    progress = progressFills[current].animate(
+      [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
+      { duration: autoMs(), delay: moveMs(), easing: 'linear', fill: 'both' }
+    )
+    progress.onfinish = function () {
+      progressFills[current].style.transform = 'scaleX(1)'
+      go(current + 1)
+    }
+    syncPause()
+  }
+
+  document.addEventListener('visibilitychange', syncPause)
+
+  // ===========================================================================================
+  // H. COLOUR BACKDROP — OFF by default (backdropOn). Open the page with #backdrop (or #tune) and set
+  // "Colour backdrop" to Show to see it; nothing below runs while it is off.
+  // A field of dots in the colours extracted from the cover (book.palette), brightest behind the
+  // book and fading to the black header towards the edges. Each dot is black or one palette colour,
+  // chosen by ordered (Bayer 8×8) dithering along a ramp: black → palette from darkest to lightest,
+  // so the lightest colour sits right behind the book. A book with one colour gets black → colour.
+  // When the slide changes, the new field ripples out from behind the book with a brighter leading
+  // edge, starting halfway through the slide move. The landing slide has no colours, so its ripple
+  // clears back to black. With reduced motion the field swaps without the ripple.
+  // The canvas holds one pixel per dot. Everything that doesn't change between frames (each dot's
+  // distance from the book, its colour strength and its dither threshold) is worked out once per
+  // size, so a ripple frame is just a lookup per dot. It only redraws while a ripple runs, or
+  // after a resize or a settings change.
+  // ===========================================================================================
+  const backdrop = document.getElementById('backdrop')
+  const backdropCtx = backdrop.getContext('2d')
+  const BAYER = [
+    0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26,
+    12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+    3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25,
+    15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21
+  ].map(function (v) { return (v + .5) / 64 })
+  const RIPPLE_GLOW = 14       // width of the brighter band behind the ripple edge, in dots
+  let grid = null              // dot grid for the current carousel size
+  let frame = null             // the pixels on screen: ImageData, plus a 32-bit view of it (one write per dot)
+  let frame32 = null
+
+  let backdropFor = null       // slide the backdrop is showing or rippling towards
+  let rippleFrame = null
+  let settled = false          // true once the first field has been drawn
+  let backdropOn = false       // OFF by default; the dev panel's "Colour backdrop → Show" switches it on
+  let darkestBehindBook = false   // dev panel only (K): flips the ramp
+
+  function hexToRgb(hex) {
+    const v = parseInt(hex.slice(1), 16)
+    return [v >> 16, (v >> 8) & 255, v & 255]
+  }
+  function luminance(rgb) { return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2] }
+
+  // null = black: left transparent so the header shows through
+  function rampFor(slide) {
+    const palette = slide.feature ? slide.feature.palette : []
+    const sign = darkestBehindBook ? -1 : 1
+    return [null].concat(palette.map(hexToRgb).sort(function (a, b) { return sign * (luminance(a) - luminance(b)) }))
+  }
+
+  // Sizes in dots. The field is centred on the book in focus (middle of the carousel, middle of
+  // the track) and is wider than it is tall on wide screens.
+  function measureGrid() {
+    const cell = cssNumber('--bg-cell', 3)
+    const w = carousel.clientWidth
+    const h = carousel.clientHeight
+    const reach = cssNumber('--bg-reach', .49) * h / cell
+    const g = {
+      cols: Math.ceil(w / cell), rows: Math.ceil(h / cell),
+      cx: w / 2 / cell, cy: (track.offsetTop + track.offsetHeight / 2) / cell,
+      rx: reach * Math.max(1, .8 * w / h), ry: reach,
+      falloff: cssNumber('--bg-falloff', .9),
+      edge: Math.max(.5, cssNumber('--ripple-edge', 20))
+    }
+    g.maxDist = Math.hypot(Math.max(g.cx, g.cols - g.cx), Math.max(g.cy, g.rows - g.cy)) + g.edge + RIPPLE_GLOW
+    backdrop.width = g.cols
+    backdrop.height = g.rows
+    backdrop.style.width = g.cols * cell + 'px'
+    backdrop.style.height = g.rows * cell + 'px'
+    const count = g.cols * g.rows
+    g.dist = new Float32Array(count)       // distance from the book, in dots
+    g.strength = new Float32Array(count)   // 0…1 colour strength
+    g.threshold = new Float32Array(count)  // dither threshold, 0…1
+    for (let y = 0; y < g.rows; y++) {
+      for (let x = 0; x < g.cols; x++) {
+        const i = y * g.cols + x
+        g.dist[i] = Math.hypot(x + .5 - g.cx, y + .5 - g.cy)
+        g.strength[i] = strengthAt(g, x, y)
+        g.threshold[i] = BAYER[(y & 7) * 8 + (x & 7)]
+      }
+    }
+    frame = backdropCtx.createImageData(g.cols, g.rows)
+    frame32 = new Uint32Array(frame.data.buffer)
+    return g
+  }
+
+  // 0…1 colour strength for a dot: 1 behind the book, 0 at the edge of the reach. The small wobble
+  // stops the bands looking like perfect rings.
+  function strengthAt(g, x, y) {
+    const dx = (x + .5 - g.cx) / g.rx
+    const dy = (y + .5 - g.cy) / g.ry
+    const wobble = .05 * Math.sin(x * .21 + y * .13) * Math.cos(y * .17 - x * .07)
+    return Math.pow(Math.max(0, 1 - Math.sqrt(dx * dx + dy * dy) + wobble), g.falloff)
+  }
+
+  // Draw one frame. Dots the ripple has reached (within `front` dots of the book) show the new
+  // ramp; the rest keep the previous frame (`from`, a copy of the pixels, or null). `glow`
+  // brightens the band behind the ripple edge.
+  function drawBackdrop(ramp, from, front, glow) {
+    const steps = ramp.length - 1
+    const colours = ramp.map(function (rgb) { return rgb ? ((255 << 24) | (rgb[2] << 16) | (rgb[1] << 8) | rgb[0]) >>> 0 : 0 })
+    const edge = grid.edge
+    const band = edge + RIPPLE_GLOW
+    const dist = grid.dist
+    const strength = grid.strength
+    const threshold = grid.threshold
+    for (let i = 0; i < dist.length; i++) {
+      const t = threshold[i]
+      const behind = front - dist[i]
+      if (behind < t * edge) { frame32[i] = from ? from[i] : 0; continue }
+      if (!steps) { frame32[i] = 0; continue }
+      let v = strength[i]
+      if (glow && behind < band) v += glow * (1 - behind / band)
+      const pos = (v > 1 ? 1 : v) * steps
+      const base = pos | 0
+      const level = base + (pos - base > t ? 1 : 0)
+      frame32[i] = colours[level > steps ? steps : level]
+    }
+    backdropCtx.putImageData(frame, 0, 0)
+  }
+
+  // A copy of what is on screen, for a ripple to start from
+  function snapshot() { return frame32 ? frame32.slice() : null }
+
+  function easeOut(p) { return 1 - Math.pow(1 - p, 3) }
+
+  function updateBackdrop() {
+    if (!backdropOn || backdropFor === current) return       // already showing, or rippling towards, this slide
+    backdropFor = current
+    cancelAnimationFrame(rippleFrame)
+    if (!grid) grid = measureGrid()
+    const ramp = rampFor(slides[current])
+    const from = settled ? snapshot() : null
+    if (!from || reduceMotion.matches) {
+      drawBackdrop(ramp, null, Infinity, 0)
+      settled = true
+      return
+    }
+    const start = performance.now() + moveMs() * cssNumber('--ripple-start', .5)
+    const duration = cssSeconds('--ripple', 1.2)
+    const glow = cssNumber('--ripple-glow', .12)
+    function step(now) {
+      const p = Math.min(1, Math.max(0, (now - start) / duration))
+      if (p > 0) drawBackdrop(ramp, from, easeOut(p) * grid.maxDist, glow * (1 - p))
+      if (p < 1) rippleFrame = requestAnimationFrame(step)
+    }
+    rippleFrame = requestAnimationFrame(step)
+  }
+
+  // Resizes (and the dev panel) redraw the settled field at the new size
+  function redrawBackdrop() {
+    if (!backdropOn || !grid) return
+    cancelAnimationFrame(rippleFrame)
+    grid = measureGrid()
+    drawBackdrop(rampFor(slides[backdropFor]), null, Infinity, 0)
+  }
+  // Dev panel: show or hide the whole effect. Showing draws the field for the slide in focus at once
+  // (no ripple); hiding stops any ripple and leaves the canvas out of the page.
+  function setBackdrop(on) {
+    backdropOn = on
+    carousel.toggleAttribute('data-backdrop', on)
+    cancelAnimationFrame(rippleFrame)
+    backdropFor = null
+    settled = false
+    if (on) updateBackdrop()
+  }
+  // Dev panel: run the ripple for the slide in focus again
+  function replayRipple() {
+    if (!backdropOn) return
+    backdropFor = null
+    drawBackdrop([null], null, Infinity, 0)
+    updateBackdrop()
+  }
+  let resizeFrame = null
+  new ResizeObserver(function () {
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(redrawBackdrop)
+  }).observe(carousel)
+
+  // ===========================================================================================
+  // I. INPUT
+  //   tap/click right half → next, left half → previous (the book in focus and links excluded)
+  //   swipe left/right, arrow keys, phone arrow buttons
+  //   while the design commentary shows: a tap on the book opens its page; a tap anywhere else away
+  //   from the text dismisses the commentary instead (Escape too)
+  // ===========================================================================================
+  function zoneFor(e) {
+    if (commentary.hasAttribute('data-show')) return null   // taps dismiss the commentary instead
+    if (e.target.closest('.controls, .commentary__link')) return null
+    if (e.target.closest('.slide[data-pos="current"] .book3d')) return null
+    if (e.target.closest('.slide[data-pos^="stack"], .shelf__book, .shelf__flat')) return null   // spines on the shelf have their own click (or none)
+    const rect = carousel.getBoundingClientRect()
+    return e.clientX - rect.left > rect.width / 2 ? 'next' : 'prev'
+  }
+  // The text itself is not clickable (the commentary ignores pointer events), so "on the text" is a
+  // hit test against its box plus a little slop
+  function isOnCommentary(e) {
+    return [commentaryText, commentaryLink].some(function (el) {
+      const r = el.getBoundingClientRect()
+      return e.clientX >= r.left - 16 && e.clientX <= r.right + 16 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12
+    })
+  }
+  // Capture phase, so it runs before the slides' own clicks. The phone arrows and View Book keep working.
+  carousel.addEventListener('click', function (e) {
+    if (!commentary.hasAttribute('data-show')) return
+    if (e.target.closest('.controls, .commentary__link')) return
+    e.stopPropagation()
+    e.preventDefault()
+    if (isOnCommentary(e)) return                                    // on the text: nothing
+    if (e.target.closest('.slide--feature[data-pos="current"]')) mockOpenBook(slides[current].feature)   // on the book: its page
+    else dismissCommentary()                                         // anywhere else: back to the book
+  }, true)
+  carousel.addEventListener('click', function (e) {
+    const zone = zoneFor(e)
+    if (zone === 'next') go(current + 1)
+    if (zone === 'prev') go(current - 1)
+  })
+  carousel.addEventListener('mousemove', function (e) {
+    const zone = zoneFor(e) || ''
+    if (carousel.dataset.zone !== zone) carousel.dataset.zone = zone   // only touch the DOM on change
+    updateHoverArrow(zone, e)
+  })
+  carousel.addEventListener('mouseleave', function () { updateHoverArrow('', null) })
+
+  // Hover arrow: on desktop with a mouse (md and up), the cursor over a tap zone becomes a circle
+  // with a chevron that eases after the pointer. It scales away over the book in focus, links, and
+  // while the design commentary shows (taps don't navigate then). Touch and phones keep the plain
+  // cursors, and phones have the arrow buttons.
+  const hoverArrow = document.getElementById('hover-arrow')
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)')
+  const ARROW_FOLLOW = .1   // share of the remaining distance covered per frame at 60fps, as in the app's mouse follower
+  let arrowTarget = null
+  let arrowAt = null
+  let arrowFrame = null
+  let arrowLastTime = null
+
+  function updateHoverArrow(zone, e) {
+    const mode = zone && e && finePointer.matches && site.clientWidth >= 768 ? zone : ''
+    const was = hoverArrow.dataset.mode || ''
+    if (mode !== was) {
+      if (mode) hoverArrow.dataset.mode = mode
+      else hoverArrow.removeAttribute('data-mode')
+      carousel.toggleAttribute('data-cursor', !!mode)
+    }
+    if (!mode) return
+    const box = hoverArrow.parentElement.getBoundingClientRect()
+    arrowTarget = [e.clientX - box.left, e.clientY - box.top]
+    if (!was) arrowAt = arrowTarget.slice()   // appear at the pointer, don't slide in from where it last was
+    if (!arrowFrame) arrowFrame = requestAnimationFrame(stepHoverArrow)
+  }
+
+  function stepHoverArrow(now) {
+    arrowFrame = null
+    if (!arrowAt || !arrowTarget) return
+    const frames = arrowLastTime === null ? 1 : (now - arrowLastTime) / 16.67
+    const k = reduceMotion.matches ? 1 : 1 - Math.pow(1 - ARROW_FOLLOW, frames)   // frame-rate independent
+    arrowLastTime = now
+    const dx = arrowTarget[0] - arrowAt[0]
+    const dy = arrowTarget[1] - arrowAt[1]
+    arrowAt[0] += dx * k
+    arrowAt[1] += dy * k
+    hoverArrow.style.transform = 'translate(' + arrowAt[0].toFixed(1) + 'px, ' + arrowAt[1].toFixed(1) + 'px)'
+    if (Math.abs(dx) > .3 || Math.abs(dy) > .3) arrowFrame = requestAnimationFrame(stepHoverArrow)
+    else arrowLastTime = null
+  }
+
+  let touch = null
+  carousel.addEventListener('touchstart', function (e) { touch = [e.touches[0].clientX, e.touches[0].clientY] }, { passive: true })
+  carousel.addEventListener('touchend', function (e) {
+    if (!touch) return
+    const t = e.changedTouches[0]
+    const dx = touch[0] - t.clientX
+    if (Math.abs(touch[1] - t.clientY) < 40 && Math.abs(dx) > 50) go(current + (dx > 0 ? 1 : -1))
+    touch = null
+  })
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest && e.target.closest('input, textarea')) return
+    if (e.key === 'ArrowRight') go(current + 1)
+    if (e.key === 'ArrowLeft') go(current - 1)
+    if (e.key === 'Escape' && commentary.hasAttribute('data-show')) dismissCommentary()
+  })
+
+  carousel.querySelector('.prev-btn').addEventListener('click', function () { go(current - 1) })
+  carousel.querySelector('.next-btn').addEventListener('click', function () { go(current + 1) })
+
+  // ===========================================================================================
+  // J. MOCK-ONLY EXTRAS (not part of the design)
+  // ===========================================================================================
+  // Stand-in for following a link to the book's page: a small note over the header
+  const mockToast = document.createElement('div')
+  mockToast.className = 'mock-toast'
+  mockToast.setAttribute('role', 'status')
+  document.querySelector('.hero').appendChild(mockToast)
+  let mockToastTimer = null
+  function mockOpenBook(feature) {
+    if (!feature) return
+    mockToast.textContent = 'Opens this book\u2019s page (' + feature.authors[0].name + ')'
+    mockToast.setAttribute('data-show', '')
+    clearTimeout(mockToastTimer)
+    mockToastTimer = setTimeout(function () { mockToast.removeAttribute('data-show') }, 1800)
+  }
+  // Covers under "Coming Soon", for context
+  const strip = document.getElementById('below-strip')
+  features.concat(features).forEach(function (f) {
+    const img = document.createElement('img')
+    img.src = f.cover.src
+    img.alt = ''
+    strip.appendChild(img)
+  })
+
+  // Desktop / Mobile preview toggle
+  const stage = document.getElementById('stage')
+  function setView(view) {
+    stage.dataset.view = view
+    document.querySelectorAll('.chrome__toggle button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.view === view ? 'true' : 'false')
+    })
+    try { localStorage.setItem('baf-mock-view', view) } catch (err) {}
+  }
+  document.querySelectorAll('.chrome__toggle button').forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.dataset.view) })
+  })
+  // The switch is a dev aid: it only shows (and the last choice is only remembered) when asked for
+  const wantsPreviewSwitch = /^#(tune|backdrop|motion|preview)$/.test(location.hash)
+  if (wantsPreviewSwitch) {
+    document.getElementById('chrome-toggle').hidden = false
+    try { const saved = localStorage.getItem('baf-mock-view'); if (saved) setView(saved) } catch (err) {}
+  }
+
+  // ===========================================================================================
+  // K. TUNING PANELS — development only. Open the page with #tune (everything) or #backdrop
+  // (colour backdrop only) to show one. Nothing here is visible on the plain page.
+  // Each slider drives one CSS variable from section 1. "Copy values" copies them as text.
+  // ===========================================================================================
+  // Slide easing. Each option is simulated, then sampled into a CSS linear() curve that runs until
+  // the book is within 0.15% of rest, with its last 15% blended smoothly into 1 so it never jumps.
+  //   drawer  a soft-close drawer: constant glide, then a damper whose braking is proportional to
+  //           the distance left takes over (engage = how far along it takes over), so the last
+  //           stretch creeps in. No bounce.
+  //   spring  a damped spring chasing a target that eases in; bounce 0 = no overshoot.
+  // gentle 0 = starts straight away; 1 = a long, soft pick-up (both options).
+  const easeState = { feel: 'drawer', engage: .7, bounce: .2, gentle: .6, soft: 1.2 }
+
+  function sampleEase(xs, steps) {
+    const blend = .15
+    let last = 0
+    xs.forEach(function (value, i) { if (Math.abs(value - 1) > .0015) last = i })
+    const points = []
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps
+      let value = xs[Math.round(u * last)]
+      if (u > 1 - blend) {
+        const k = (u - (1 - blend)) / blend
+        value += (1 - value) * k * k * (3 - 2 * k)
+      }
+      points.push(+value.toFixed(4))
+    }
+    points[0] = 0
+    points[steps] = 1
+    return 'linear(' + points.join(', ') + ')'
+  }
+
+  function drawerEase(engage, gentle) {
+    // Speed is the smaller of a cruise speed (picked up gently) and a damper speed proportional to
+    // the distance left; a smooth minimum makes the hand-over gradual. Units are arbitrary: only
+    // the shape matters, since the curve is stretched to the slide duration.
+    const cruise = 1 - engage, ramp = Math.max(.001, gentle * engage / (1 - engage) * .35), sharp = 24, dt = .002
+    let x = 0
+    const xs = [0]
+    for (let t = 0; t < 80 && 1 - x > .00075; t += dt) {
+      const u = Math.min(1, t / ramp)
+      const push = cruise * u * u * (3 - 2 * u)
+      const damper = 1 - x
+      const low = Math.min(push, damper)
+      x += (low - Math.log(Math.exp(-sharp * (push - low)) + Math.exp(-sharp * (damper - low))) / sharp) * dt
+      xs.push(x)
+    }
+    return sampleEase(xs, 120)
+  }
+
+  function springEase(bounce, gentle) {
+    const w = 10, zeta = 1 - bounce, ramp = Math.max(.001, gentle * .6), dt = 1 / 4000
+    let x = 0, v = 0
+    const xs = []
+    for (let t = 0; t < 6; t += dt) {
+      const u = Math.min(1, t / ramp)
+      const target = u * u * (3 - 2 * u)
+      v += (w * w * (target - x) - 2 * zeta * w * v) * dt
+      x += v * dt
+      xs.push(x)
+    }
+    return sampleEase(xs, 80)
+  }
+
+  function applyEase() {
+    let ease
+    if (easeState.feel === 'drawer') ease = drawerEase(easeState.engage, easeState.gentle)
+    else if (easeState.feel === 'spring') ease = springEase(easeState.bounce, easeState.gentle)
+    else if (easeState.feel === 'curve') {
+      // 0 = ease-in-out, cubic-bezier(.42, 0, .58, 1); 1.2 = cubic-bezier(.276, 0, .064, 1)
+      const v = easeState.soft
+      ease = 'cubic-bezier(' + (.42 - .12 * v).toFixed(3) + ', 0, ' + Math.max(.02, .58 - .43 * v).toFixed(3) + ', 1)'
+    } else ease = 'ease-in-out'
+    site.style.setProperty('--ease', ease)
+  }
+
+  const SETTINGS = [
+    { group: 'Shelf' },
+    { key: 'shFillers', label: 'Decorative books on the shelf', type: 'select', def: 'on', options: [['on', 'Show'], ['off', 'Hide']],
+      onChange: function (v) { SPINE_OPTIONS.fillers = v === 'on'; layoutShelf() } },
+    { key: 'shMode', label: 'Spine design', type: 'select', def: 'guessed', options: [['guessed', 'Guessed from the cover'], ['plain', 'Plain: book colour, white title']],
+      onChange: function (v) { SPINE_OPTIONS.mode = v; paintSpines() } },
+    { key: 'shLogos', label: 'Publisher marks', type: 'select', def: 'on', options: [['on', 'Show'], ['off', 'Hide']],
+      onChange: function (v) { SPINE_OPTIONS.logos = v === 'on'; paintSpines() } },
+    { key: 'shHeight', label: 'Variety in height', min: 0, max: 1.6, step: .05, def: 1, fmt: function (v) { return Math.round(v * 100) + '%' },
+      onChange: function (v) { SPINE_OPTIONS.hVar = v; layoutShelf() } },
+    { key: 'shThick', label: 'Variety in thickness', min: 0, max: 1.6, step: .05, def: 1, fmt: function (v) { return Math.round(v * 100) + '%' },
+      onChange: function (v) { SPINE_OPTIONS.tVar = v; layoutShelf(); paintSpines() } },
+    { group: 'Shape' },
+    { key: 'size', label: 'Book size', min: .5, max: 1.5, step: .01, def: .93, fmt: function (v) { return Math.round(v * 100) + '%' } },
+    { key: 'thick', label: 'Book thickness', min: 6, max: 100, step: 1, def: 53, unit: 'px' },
+    { key: 'board', label: 'Cover board thickness', min: 0, max: 12, step: .5, def: 3, unit: 'px' },
+    { key: 'overhang', label: 'Cover overhang', min: 0, max: 16, step: .5, def: .5, unit: 'px' },
+    { key: 'radius', label: 'Cover corner radius', min: 0, max: 12, step: .5, def: 0, unit: 'px' },
+    { group: 'Pose' },
+    { key: 'turn', label: 'Resting turn (negative shows spine)', min: -60, max: 60, step: 1, def: -16, unit: '°' },
+    { key: 'hoverTurn', css: 'hover-turn', label: 'Turn on hover', min: -60, max: 60, step: 1, def: 6, unit: '°' },
+    { key: 'tilt', label: 'Tilt back / forward', min: -25, max: 25, step: 1, def: 0, unit: '°' },
+    { key: 'persp', label: 'Perspective depth', min: 300, max: 4000, step: 50, def: 1400, unit: 'px' },
+    { key: 'speed', label: 'Hover turn speed', min: .1, max: 2, step: .05, def: 2, unit: 's' },
+    { group: 'Moving between books' },
+    { key: 'leaveTurn', css: 'leave-turn', label: 'Turn while leaving (negative shows spine)', min: -70, max: 60, step: 1, def: -25, unit: '°' },
+    { key: 'arriveTurn', css: 'arrive-turn', label: 'Turn while arriving', min: -60, max: 60, step: 1, def: -60, unit: '°' },
+    { key: 'move', label: 'Slide duration (until fully settled)', min: .3, max: 3, step: .05, def: 1.3, unit: 's' },
+    { key: 'feel', label: 'Slide easing', type: 'select', def: 'drawer',
+      options: [['drawer', 'Soft-close drawer'], ['spring', 'Spring (soft landing)'], ['curve', 'Soft curve'], ['standard', 'Standard ease-in-out']],
+      onChange: function (v) { easeState.feel = v; applyEase() } },
+    { key: 'engage', label: 'Drawer: damper takes over at (% of the way)', min: .4, max: .9, step: .05, def: .7,
+      fmt: function (v) { return Math.round(v * 100) + '%' },
+      onChange: function (v) { easeState.engage = v; applyEase() } },
+    { key: 'gentle', label: 'Drawer + spring: gentle start', min: 0, max: 1, step: .05, def: .6,
+      onChange: function (v) { easeState.gentle = v; applyEase() } },
+    { key: 'bounce', label: 'Spring: bounce (0 = none)', min: 0, max: .45, step: .05, def: .2,
+      onChange: function (v) { easeState.bounce = v; applyEase() } },
+    { key: 'soft', label: 'Soft curve: softness', min: 0, max: 1.3, step: .05, def: 1.2,
+      fmt: function (v) { return v ? Math.round(v * 100) + '%' : 'standard' },
+      onChange: function (v) { easeState.soft = v; applyEase() } },
+    { key: 'turnTrail', css: 'turn-trail', label: 'Book turn settles later (× slide duration)', min: 1, max: 2, step: .05, def: 1.3,
+      fmt: function (v) { return '×' + (+v).toFixed(2) } },
+    { key: 'auto', label: 'Auto-advance after', min: 1, max: 15, step: .5, def: 5, unit: 's' },
+    { group: 'Shadow' },
+    { key: 'shO', css: 'sh-o', label: 'Shadow strength', min: 0, max: .7, step: .01, def: .3 },
+    { key: 'shBlur', css: 'sh-blur', label: 'Shadow softness', min: 0, max: 150, step: 1, def: 87, unit: 'px' },
+    { key: 'shSpread', css: 'sh-spread', label: 'Shadow spread', min: -30, max: 40, step: 1, def: 10, unit: 'px' },
+    { key: 'shX', css: 'sh-x', label: 'Shadow offset X', min: -80, max: 80, step: 1, def: 0, unit: 'px' },
+    { key: 'shY', css: 'sh-y', label: 'Shadow offset Y', min: -40, max: 80, step: 1, def: 35, unit: 'px' },
+    { group: 'Mobile layout' },
+    { key: 'mOffset', css: 'm-offset', label: 'Book vertical position (+ is lower)', min: -40, max: 40, step: 1, def: 14, unit: 'px' },
+    { key: 'mGap', css: 'm-gap', label: 'Space around book', min: 16, max: 120, step: 1, def: 76, unit: 'px' },
+    { group: 'Desktop layout' },
+    { key: 'dHeight', css: 'd-height', label: 'Header height (max)', min: 480, max: 1000, step: 10, def: 800, unit: 'px' },
+    { key: 'dOffset', css: 'd-offset', label: 'Book vertical position (+ is lower)', min: -80, max: 80, step: 1, def: -15, unit: 'px' },
+    { key: 'dCredit', css: 'd-credit', label: 'Author distance from bottom', min: 8, max: 120, step: 1, def: 40, unit: 'px' },
+    { key: 'dCommentarySize', css: 'd-commentary-size', label: 'Design commentary text size', min: 16, max: 40, step: 1, def: 26, unit: 'px' },
+    { key: 'dCommentaryWidth', css: 'd-commentary-width', label: 'Design commentary width', min: 240, max: 720, step: 10, def: 440, unit: 'px' },
+    { group: 'Surface' },
+    { key: 'crease', label: 'Spine crease', min: 0, max: .4, step: .01, def: .08 },
+    { key: 'sheen', label: 'Cover sheen', min: 0, max: .6, step: .01, def: .02 },
+    { key: 'lines', label: 'Page line contrast', min: 0, max: .3, step: .01, def: .12 },
+    { key: 'page', label: 'Page colour', type: 'color', def: '#ffffff' },
+    { group: 'Colour backdrop' },
+    { key: 'bgOn', label: 'Colour backdrop (off by default)', type: 'select', def: 'off',
+      options: [['off', 'Hide'], ['on', 'Show']],
+      onChange: function (v) { setBackdrop(v === 'on') } },
+    { key: 'bgCell', css: 'bg-cell', label: 'Dot spacing', min: 3, max: 16, step: 1, def: 3, unit: 'px', redraw: true },
+    { key: 'bgDot', css: 'bg-dot', label: 'Dot size', min: .15, max: .7, step: .01, def: .21, fmt: function (v) { return Math.round(v * 200) + '%' } },
+    { key: 'bgReach', css: 'bg-reach', label: 'Colour spread', min: .2, max: 1.2, step: .01, def: .49, redraw: true },
+    { key: 'bgFalloff', css: 'bg-falloff', label: 'Colour falloff', min: .5, max: 4, step: .1, def: .9, redraw: true },
+    { key: 'bgO', css: 'bg-o', label: 'Strength', min: 0, max: 1, step: .01, def: .31 },
+    { key: 'bgDim', css: 'bg-dim', label: 'Strength behind commentary', min: 0, max: 1, step: .01, def: .5 },
+    { key: 'ripple', label: 'Ripple duration', min: .3, max: 4, step: .1, def: 1.2, unit: 's' },
+    { key: 'rippleStart', css: 'ripple-start', label: 'Ripple starts (fraction of slide move)', min: 0, max: 1.5, step: .05, def: .5, fmt: function (v) { return Math.round(v * 100) + '%' } },
+    { key: 'rippleGlow', css: 'ripple-glow', label: 'Ripple edge brightness', min: 0, max: 1, step: .01, def: .12 },
+    { key: 'rippleEdge', css: 'ripple-edge', label: 'Ripple edge softness', min: .5, max: 20, step: .5, def: 20, unit: ' dots', redraw: true }
+  ]
+  const PLACEHOLDER_COAUTHORS = [
+    { name: 'Co-author Two', bg: '#c3d6ff', fg: '#1d1d1b' },
+    { name: 'Co-author Three', bg: '#eaca36', fg: '#1d1d1b' },
+    { name: 'Co-author Four', bg: '#c7e171', fg: '#1d1d1b' }
+  ]
+
+  // Authors shown in the credit; the panel can add placeholder co-authors (1–3 per book) to preview
+  function creditAuthors(feature) {
+    if (!previewCoAuthors) return feature.authors
+    const extra = (features.indexOf(feature) + 1) % 3 + 1
+    return feature.authors.concat(PLACEHOLDER_COAUTHORS.slice(0, extra))
+  }
+
+  // only: show just one group (e.g. #backdrop opens a panel for the colour backdrop alone)
+  function initTuningPanel(only) {
+    const groups = only ? [].concat(only) : null
+    const STORE = only ? 'baf-backdrop-settings-v10' : 'baf-book3d-settings-v21'
+    let inGroup = false
+    const list = !groups ? SETTINGS : SETTINGS.filter(function (s) {
+      if (s.group) { inGroup = groups.indexOf(s.group) >= 0; return inGroup && groups.length > 1 }   // headings only when showing several groups
+      return inGroup
+    })
+    const tuner = document.getElementById('tuner')
+    const body = document.getElementById('tuner-body')
+    const status = document.getElementById('tuner-status')
+    let values = {}
+    try { values = JSON.parse(localStorage.getItem(STORE) || '{}') } catch (err) { values = {} }
+    tuner.hidden = false
+    if (only) {
+      const title = (groups.length > 1 ? 'Preview' : groups[0]) + ' settings'
+      tuner.querySelector('.tuner__head strong').textContent = title
+      tuner.setAttribute('aria-label', title)
+    }
+
+    function cssName(s) { return '--' + (s.css || s.key) }
+    function display(s, v) {
+      if (s.type === 'select') return s.options.filter(function (o) { return o[0] === v })[0][1]
+      return s.fmt ? s.fmt(v) : s.type === 'color' ? v : (+v) + (s.unit || '')
+    }
+    function valueOf(s) { return values[s.key] !== undefined ? values[s.key] : s.def }
+    function apply(s, v) {
+      site.style.setProperty(cssName(s), v)
+      if (s.onChange) s.onChange(v)
+      if (s.redraw) redrawBackdrop()
+      const out = document.getElementById('out-' + s.key)
+      if (out) out.textContent = display(s, v)
+    }
+    function save() { try { localStorage.setItem(STORE, JSON.stringify(values)) } catch (err) {} }
+
+    list.forEach(function (s) {
+      if (s.group) {
+        const h = document.createElement('h4')
+        h.textContent = s.group
+        body.appendChild(h)
+        return
+      }
+      const row = document.createElement('div')
+      row.className = 'tuner__row'
+      const id = 'set-' + s.key
+      row.innerHTML = s.type === 'color'
+        ? '<label for="' + id + '"></label><input type="color" id="' + id + '">'
+        : s.type === 'select'
+          ? '<label for="' + id + '"></label><select id="' + id + '"></select>'
+          : '<label for="' + id + '"></label><output id="out-' + s.key + '"></output><input type="range" id="' + id + '">'
+      row.querySelector('label').textContent = s.label
+      const input = row.querySelector('input, select')
+      if (s.type === 'select') {
+        s.options.forEach(function (o) {
+          const opt = document.createElement('option')
+          opt.value = o[0]
+          opt.textContent = o[1]
+          input.appendChild(opt)
+        })
+      } else if (s.type !== 'color') { input.min = s.min; input.max = s.max; input.step = s.step }
+      input.value = valueOf(s)
+      input.addEventListener(s.type === 'select' ? 'change' : 'input', function () {
+        values[s.key] = s.type === 'color' || s.type === 'select' ? input.value : +input.value
+        apply(s, values[s.key])
+        save()
+      })
+      body.appendChild(row)
+      apply(s, valueOf(s))
+    })
+
+    if (groups && groups.indexOf('Shelf') >= 0) body.appendChild(guessDebugEl())
+
+    function checkbox(id, label, onChange) {
+      const el = document.createElement('label')
+      el.className = 'tuner__check'
+      el.innerHTML = '<input type="checkbox" id="' + id + '"> ' + label
+      el.querySelector('input').addEventListener('change', function (e) { onChange(e.target.checked) })
+      body.appendChild(el)
+    }
+    if (!only) {
+      checkbox('set-pin-hover', 'Hold the hover pose (preview without hovering)', function (on) {
+        site.toggleAttribute('data-pin-hover', on)
+      })
+      checkbox('set-coauthors', 'Preview with extra authors (placeholder names)', function (on) {
+        previewCoAuthors = on
+        updateCredit(true)
+      })
+    } else {
+      if (groups.indexOf('Colour backdrop') >= 0) checkbox('set-darkest', 'Darkest colour behind the book (instead of lightest)', function (on) {
+        darkestBehindBook = on
+        redrawBackdrop()
+      })
+      checkbox('set-hold', 'Pause auto-advance while tuning', function (on) {
+        holdAuto = on
+        if (on) stopTimer()
+        else startTimer()
+      })
+      const replay = document.createElement('button')
+      replay.type = 'button'
+      replay.className = 'tuner__btn tuner__replay'
+      replay.textContent = 'Replay ripple'
+      replay.addEventListener('click', function (e) { e.stopPropagation(); replayRipple() })
+      if (groups.indexOf('Colour backdrop') >= 0) body.appendChild(replay)
+    }
+
+    document.getElementById('tuner-reset').addEventListener('click', function () {
+      values = {}
+      save()
+      list.forEach(function (s) {
+        if (s.group) return
+        document.getElementById('set-' + s.key).value = s.def
+        apply(s, s.def)
+      })
+      status.textContent = 'Back to the defaults.'
+    })
+
+    document.getElementById('tuner-copy').addEventListener('click', function () {
+      const text = list.filter(function (s) { return !s.group })
+        .map(function (s) { return s.label + ': ' + display(s, valueOf(s)) }).join('\n')
+      function fallback() {
+        status.textContent = 'Copy blocked here. Select the text below and copy it.'
+        let box = document.getElementById('tuner-copy-text')
+        if (!box) {
+          box = document.createElement('textarea')
+          box.id = 'tuner-copy-text'
+          box.rows = 6
+          box.style.cssText = 'width:100%;margin-top:8px;font:11px ui-monospace,monospace;background:#1d1d1b;color:#f0eeeb;border:1px solid #4a4844;border-radius:6px;padding:6px'
+          body.appendChild(box)
+        }
+        box.value = text
+        box.select()
+      }
+      try {
+        navigator.clipboard.writeText(text).then(function () {
+          status.textContent = 'Copied. Paste them into the chat to lock this look in.'
+        }, fallback)
+      } catch (err) { fallback() }
+    })
+
+    const toggle = document.getElementById('tuner-toggle')
+    function setCollapsed(collapsed) {
+      tuner.toggleAttribute('data-collapsed', collapsed)
+      toggle.querySelector('.tuner__label').textContent = collapsed ? 'Show' : 'Hide'
+      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true')
+    }
+    setCollapsed(window.innerWidth < 700 || (groups && groups.indexOf('Shelf') >= 0))   // the shelf panel starts closed: the shelf is on the right
+    toggle.addEventListener('click', function () { setCollapsed(!tuner.hasAttribute('data-collapsed')) })
+  }
+
+  if (location.hash === '#tune') initTuningPanel()
+  if (location.hash === '#shelf') initTuningPanel('Shelf')
+  if (location.hash === '#backdrop') initTuningPanel('Colour backdrop')
+  if (location.hash === '#motion') initTuningPanel('Moving between books')
+
+  // ===========================================================================================
+  // START — first paint puts everything in place without animating in from the left edge
+  // ===========================================================================================
+  slideEls.forEach(function (el) { el.classList.add('no-anim') })
+  render(1)
+  void track.offsetWidth
+  slideEls.forEach(function (el) { el.classList.remove('no-anim') })
+})()
+</script>

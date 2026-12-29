@@ -12,3 +12,7 @@ src/payload/schema.ts
 # Hand-structured design reference (see docs/homepage-header/README.md)
 docs/homepage-header/mockup.html
 docs/homepage-header/mockup.built.html
+
+# Spines exploration (hand-structured)
+docs/homepage-header/spines/spines.html
+docs/homepage-header/spines/spines.built.html
