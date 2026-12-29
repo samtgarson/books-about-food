@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build a viewable copy of the spines-on-a-shelf exploration (spines.html).
 
-spines.html has placeholders for the Graphik font, the typefaces used on the spines, five cover
+spines.html has placeholders for the Graphik font, the typefaces used on the spines, six cover
 images and four placeholder publisher marks. This fills them in and writes one standalone page.
 
 Usage:
     python3 docs/homepage-header/spines/build-spines.py                 # flat placeholder covers
-    python3 docs/homepage-header/spines/build-spines.py path/to/covers  # real covers: 1.jpg … 5.jpg
+    python3 docs/homepage-header/spines/build-spines.py path/to/covers  # real covers: 1.jpg … 6.jpg
     python3 docs/homepage-header/spines/build-spines.py --out /tmp/shelf.html
 
 Spine colours are guessed from the cover images, so with the flat placeholder covers every spine is
@@ -22,13 +22,14 @@ HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent.parent
 FONTS = REPO / 'src' / 'assets' / 'fonts'
 
-# The same cover ratios and colours as the main mockup (docs/homepage-header/build-mockup.py)
+# Cover ratios and colours of the six featured books read from the CMS (the covers themselves are not kept in the repo)
 PLACEHOLDER_COVERS = [
-    (800, 1178, '#7b1650'),
-    (800, 1127, '#1f74c4'),
-    (800, 1047, '#d7231f'),
-    (800, 1048, '#0f5a4f'),
-    (800, 1026, '#cfc7bb'),
+    (800, 1242, '#f4ecdb'),
+    (800, 1227, '#e4e3d8'),
+    (800, 1197, '#e8431f'),
+    (800, 1063, '#3a5d8f'),
+    (800, 1047, '#ece6c6'),
+    (800, 976, '#f79a35'),
 ]
 
 
@@ -57,7 +58,7 @@ def fonts_css() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('covers', nargs='?', help='folder containing 1.jpg … 5.jpg')
+    parser.add_argument('covers', nargs='?', help='folder containing 1.jpg … 6.jpg')
     parser.add_argument('--out', default=str(HERE / 'spines.built.html'))
     args = parser.parse_args()
 

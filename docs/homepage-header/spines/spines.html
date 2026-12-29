@@ -661,8 +661,8 @@ __FONTS_CSS__
 .spine__logo   { position: absolute; left: 50%; bottom: 5cqw; width: 56cqw; max-height: 30cqw; object-fit: contain; translate: -50% 0; z-index: 1; }
 
 /* Two typefaces, standing in for the cover's own: a sans and a serif; upper case if the cover's title is */
-.spine--sans  .spine__title { font-family: 'DM Sans', sans-serif; font-weight: 500; letter-spacing: -.005em; }
-.spine--serif .spine__title { font-family: 'Fraunces', serif; font-weight: 600; letter-spacing: 0; }
+.spine--sans  .spine__title { font-family: 'DM Sans', sans-serif; font-weight: var(--sw, 500); letter-spacing: -.005em; }
+.spine--serif .spine__title { font-family: 'Fraunces', serif; font-weight: var(--sw, 600); letter-spacing: 0; }
 .spine--upper .spine__title { text-transform: uppercase; letter-spacing: .06em; }
 
 .spine__ink, .spine__logo { transition: opacity .6s ease-out; }
@@ -776,81 +776,48 @@ __FONTS_CSS__
   // Placeholder content: covers supplied for the mockup, commentary written as examples.
   // ===========================================================================================
   const features = [
-    { title: 'Salt & Smoke', tm: 0.78, sv: 0.84,
-      spine: { font: 'sans', upper: true },
-      placeholder: { bg: '#33402f', fg: '#ecdcb8' },   // no cover: a plain one is drawn (script S) from these colours
-      logo: null,
-      cover: { src: '', width: 800, height: 1060 }, back: '#33402f', href: '#',
-      palette: ['#33402f'],
-      designCommentary: 'Placeholder book: no real cover or commentary yet.',
-      authors: [{ name: 'R. Okafor', bg: '#ddd8d1', fg: '#1d1d1b' }] },
-    { title: 'Spiced', tm: 1.0, sv: 1.0,
-      spine: { font: 'sans', upper: true },   // guessed: stand-in for a vision step at upload
-      logo: 'data:image/jpeg;base64,__LOGO_1__',   // the publisher's uploaded logo (placeholder marks)
-      cover: { src: 'data:image/jpeg;base64,__COVER_1__', width: 800, height: 1178 }, back: '#7b1650', href: '#',
-      palette: ['#7e1951', '#d874a8', '#ac5534', '#e0a3c4'],
-      designCommentary: 'Bold colour blocking that feels as layered as the spice blends inside.',
-      authors: [{ name: 'Priya Mani', bg: '#d670a6', fg: '#1d1d1b' }] },
-    { title: 'The Slow Table', tm: 0.98, sv: 0.98,
-      spine: { font: 'serif' },
-      placeholder: { bg: '#4b2b2e', fg: '#ecc9a2' },   // no cover: a plain one is drawn (script S) from these colours
-      logo: null,
-      cover: { src: '', width: 800, height: 1090 }, back: '#4b2b2e', href: '#',
-      palette: ['#4b2b2e'],
-      designCommentary: 'Placeholder book: no real cover or commentary yet.',
-      authors: [{ name: 'M. Ellery', bg: '#ddd8d1', fg: '#1d1d1b' }] },
-    { title: 'Kitchening', tm: 1.12, sv: 0.93,
-      spine: { font: 'serif', upper: true },   // guessed: stand-in for a vision step at upload
-      logo: 'data:image/jpeg;base64,__LOGO_2__',   // the publisher's uploaded logo (placeholder marks)
-      cover: { src: 'data:image/jpeg;base64,__COVER_2__', width: 800, height: 1127 }, back: '#1f74c4', href: '#',
-      palette: ['#0081c5'],
-      designCommentary: 'Woodcut-style illustration and a rolling-pin title make everyday cooking feel joyful.',
-      authors: [{ name: 'Jeremy Lee', bg: '#fae068', fg: '#1d1d1b' }] },
-    { title: 'Midnight Spaghetti', tm: 0.84, sv: 0.88,
-      spine: { font: 'serif' },   // guessed: stand-in for a vision step at upload
-      logo: null,   // the publisher's uploaded logo (placeholder marks)
-      cover: { src: 'data:image/jpeg;base64,__COVER_3__', width: 800, height: 1047 }, back: '#d7231f', href: '#',
-      palette: ['#e01d23', '#eb1b21', '#e9ece4', '#7f0f10'],
-      designCommentary: 'One plate, one colour, one big serif: a cover as quick and satisfying as the recipes.',
-      authors: [{ name: 'Caroline Griffiths', bg: '#ed7656', fg: '#1d1d1b' }] },
-    { title: 'Brine', tm: 0.68, sv: 0.78,
-      spine: { font: 'sans', upper: true },
-      placeholder: { bg: '#dad2bf', fg: '#27332c' },   // no cover: a plain one is drawn (script S) from these colours
-      logo: null,
-      cover: { src: '', width: 800, height: 1010 }, back: '#dad2bf', href: '#',
-      palette: ['#dad2bf'],
-      designCommentary: 'Placeholder book: no real cover or commentary yet.',
-      authors: [{ name: 'T. Haldane', bg: '#ddd8d1', fg: '#1d1d1b' }] },
-    { title: 'Japanese Bakehouse', tm: 1.0, sv: 0.97,
-      spine: { font: 'sans' },   // guessed: stand-in for a vision step at upload
-      logo: 'data:image/jpeg;base64,__LOGO_3__',   // the publisher's uploaded logo (placeholder marks)
-      cover: { src: 'data:image/jpeg;base64,__COVER_4__', width: 800, height: 1048 }, back: '#0f5a4f', href: '#',
-      palette: ['#014842', '#045850', '#00453e', '#046d67'],
-      designCommentary: 'A single loaf in raking light. Calm, precise and quietly confident.',
-      authors: [{ name: 'Satoshi Narusawa', bg: '#c7e171', fg: '#1d1d1b' }] },
-    { title: 'Orchard Year', tm: 1.1, sv: 0.93,
-      spine: { font: 'serif' },
-      placeholder: { bg: '#2d3f59', fg: '#f2dba3' },   // no cover: a plain one is drawn (script S) from these colours
-      logo: null,
-      cover: { src: '', width: 800, height: 1100 }, back: '#2d3f59', href: '#',
-      palette: ['#2d3f59'],
-      designCommentary: 'Placeholder book: no real cover or commentary yet.',
-      authors: [{ name: 'J. Anwar', bg: '#ddd8d1', fg: '#1d1d1b' }] },
-    { title: 'The Modern Pie Maker', tm: 0.92, sv: 0.9,
-      spine: { font: 'sans', upper: true },   // guessed: stand-in for a vision step at upload
-      logo: 'data:image/jpeg;base64,__LOGO_4__',   // the publisher's uploaded logo (placeholder marks)
-      cover: { src: 'data:image/jpeg;base64,__COVER_5__', width: 800, height: 1026 }, back: '#cfc7bb', href: '#',
-      palette: ['#d5cdc0'],
-      designCommentary: 'Copper foil and an art deco crust turn the humble pie into a centrepiece.',
-      authors: [{ name: 'Calum Franklin', bg: '#ddd8d1', fg: '#1d1d1b' }] },
-    { title: 'Crumb', tm: 0.76, sv: 0.88,
-      spine: { font: 'sans', upper: true },
-      placeholder: { bg: '#c9573b', fg: '#f8ecde' },   // no cover: a plain one is drawn (script S) from these colours
-      logo: null,
-      cover: { src: '', width: 800, height: 1070 }, back: '#c9573b', href: '#',
-      palette: ['#c9573b'],
-      designCommentary: 'Placeholder book: no real cover or commentary yet.',
-      authors: [{ name: 'S. Delacroix', bg: '#ddd8d1', fg: '#1d1d1b' }] }
+    { title: 'Pick Your Bottles', tm: 1.0, sv: 1.0,
+      spine: { font: 'sans', weight: 300 },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_1__',   // dummy mark standing in for the publisher's logo (Quadrille)
+      cover: { src: 'data:image/jpeg;base64,__COVER_1__', width: 800, height: 1242 }, back: '#c0bbac', href: '#',
+      palette: ["#f4ecdb"],
+      designCommentary: 'Clever double use of the graphic "100," and the colour neatly gives the game away. The jolts of purple and acid-green carry the whole personality of the cover against all that calm cream.',
+      authors: [{ name: 'Dan Keeling', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'An Alphabet for Gourmets', tm: 0.938, sv: 0.96,
+      spine: { font: 'serif', weight: 400, upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_4__',   // dummy mark standing in for the publisher's logo (Picador)
+      cover: { src: 'data:image/jpeg;base64,__COVER_2__', width: 800, height: 1227 }, back: '#a6b25e', href: '#',
+      palette: ["#e4e4db", "#433c39"],
+      designCommentary: 'One linocut hand, a different table each time, completes the set. The feast is always crowded low while the title floats in the calm above. A shelf of M.F.K. Fisher, each a beautifully laid table.',
+      authors: [{ name: 'M. F. K. Fisher', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'With Rice', tm: 1.082, sv: 0.93,
+      spine: { font: 'serif', weight: 500, upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_2__',   // dummy mark standing in for the publisher's logo (Ten Speed Press)
+      cover: { src: 'data:image/jpeg;base64,__COVER_3__', width: 800, height: 1197 }, back: '#b78871', href: '#',
+      palette: ["#e84524", "#3e3b57"],
+      designCommentary: 'Pattern piled on pattern. The tangerine frame contains the chaos, keeping the cover from tipping into noise. A cover happy to be busy, held together by one confident decision.',
+      authors: [{ name: 'Chuck Cruz', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Cooking Italy, with Taste', tm: 0.742, sv: 0.88,
+      spine: { font: 'serif', weight: 400 },   // guessed: stand-in for a vision step at upload
+      logo: null,   // dummy mark standing in for the publisher's logo (Self Published)
+      cover: { src: 'data:image/jpeg;base64,__COVER_4__', width: 800, height: 1063 }, back: '#607ea1', href: '#',
+      palette: ["#3b5c8c", "#dbdace"],
+      designCommentary: 'The cover borrows its colour from the illustrations, making them spill out into a sea of book. The type is set all around the dish, grounding the graphics in a tight visual offset.',
+      authors: [{ name: 'David Davani', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'More Than Sweet', tm: 0.875, sv: 0.9,
+      spine: { font: 'sans', weight: 400 },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_3__',   // dummy mark standing in for the publisher's logo (Hardie Grant)
+      cover: { src: 'data:image/jpeg;base64,__COVER_5__', width: 800, height: 1047 }, back: '#bab7a1', href: '#',
+      palette: ["#ebe5c3"],
+      designCommentary: 'Three ridged desserts drift across the linen like specimens in a collector\'s drawer. All that space lets each part be considered rather than devoured.',
+      authors: [{ name: 'Marie Frank', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Marseille', tm: 1.0, sv: 0.97,
+      spine: { font: 'sans', weight: 800, upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_1__',   // dummy mark standing in for the publisher's logo (Quadrille)
+      cover: { src: 'data:image/jpeg;base64,__COVER_6__', width: 800, height: 976 }, back: '#a9986c', href: '#',
+      palette: ["#f59937", "#fbe673"],
+      designCommentary: 'The cut-paper letters jostle like a port in motion. Sunny yellow on orange brings the afternoon light of the harbour with it.',
+      authors: [{ name: 'Harry Cummins', bg: '#ddd8d1', fg: '#1d1d1b' }] }
   ]
 
   // Slide 0 is the landing slide; slides 1…n-1 are books
@@ -1051,7 +1018,7 @@ __FONTS_CSS__
   }
 
   // ---- Building a spine ------------------------------------------------------------------------
-  // spec = { title, author, font ('sans' | 'serif'), upper, bg, fg, logo }
+  // spec = { title, author, font ('sans' | 'serif'), weight (100-900, both typefaces are variable), upper, bg, fg, logo }
   function buildSpine(spec) {
     const el = document.createElement('div')
     el.className = 'spine spine--' + spec.font + (spec.upper ? ' spine--upper' : '')
@@ -1073,6 +1040,7 @@ __FONTS_CSS__
     el.style.setProperty('--sbg', spec.bg)
     el.style.setProperty('--sfg', spec.fg)
     el.style.setProperty('--sacc', spec.accent)
+    if (spec.weight) el.style.setProperty('--sw', spec.weight)   // variable typefaces: any weight 100-900
   }
 
   // Sets the title and author sizes so the title fits the spine. Sizes are in % of the spine's
@@ -1296,7 +1264,7 @@ __FONTS_CSS__
       const ink = readableOn(f.back)
       return { title: f.title, author: f.authors[0].name, font: 'sans', upper: false, bg: f.back, fg: ink, ink: ink, logo: null }
     }
-    return { title: f.title, author: f.authors[0].name, font: f.spine.font, upper: !!f.spine.upper, bg: g.bg, fg: g.fg, ink: g.ink, logo: SPINE_OPTIONS.logos ? e.logo : null }
+    return { title: f.title, author: f.authors[0].name, font: f.spine.font, weight: f.spine.weight, upper: !!f.spine.upper, bg: g.bg, fg: g.fg, ink: g.ink, logo: SPINE_OPTIONS.logos ? e.logo : null }
   }
 
   const FONT_LOADS = { sans: '500 20px "DM Sans"', serif: '600 20px "Fraunces"' }
