@@ -360,12 +360,9 @@ a { color: inherit; text-decoration: none; }
 /* ...and they come in one after another: the first book first, the rest following in quick succession */
 .slide--feature[data-shelf-enter][data-pos^="stack"] { transition-delay: calc(var(--i, 0) * 70ms); }
 
-/* Design note: a small label above the commentary, so it is clear what the text is */
-.carousel .commentary__label {
-  font-family: 'Allo', sans-serif; font-weight: 500; font-size: 11px; line-height: 1; letter-spacing: .16em; text-transform: uppercase;
-  color: var(--white); opacity: .72; display: flex; flex-direction: column; align-items: center; gap: 10px;
-}
-.carousel .commentary__label::after { content: ''; width: 24px; height: 1px; background: currentColor; opacity: .7; }
+/* Design note: a small label above the commentary, so it is clear what the text is. Same size and style as
+   the View Book link below it (the .all-caps class), a little quieter. */
+.carousel .commentary__label { color: var(--white); opacity: .72; }
 
 /* =============================================================================================
    7. 3D BOOK
@@ -742,7 +739,7 @@ __FONTS_CSS__
           <canvas class="backdrop" id="backdrop" aria-hidden="true"></canvas>
           <div class="track" id="track">
             <div class="commentary" id="commentary" aria-live="polite">
-              <span class="commentary__label" id="commentary-label">Design note</span>
+              <span class="commentary__label all-caps" id="commentary-label">Design note</span>
               <p class="commentary__text" id="commentary-text"></p>
               <a class="commentary__link all-caps" id="commentary-link" href="#" tabindex="-1">View Book</a>
             </div>
@@ -1344,7 +1341,9 @@ __FONTS_CSS__
       e.node.style.setProperty('--sink', spec.ink || spec.fg)
       e.slideEl.querySelector('.book3d').style.setProperty('--back', spec.bg)
     })
-    return Promise.all(spines.map(function (e) { return document.fonts.load(FONT_LOADS[e.spec.font]) })).then(function () {
+    // Don't wait on the fonts for ever: after 2s, fit the lettering with whatever has loaded
+    const fontsReady = Promise.all(spines.map(function (e) { return document.fonts.load(FONT_LOADS[e.spec.font]).catch(function () {}) }))
+    return Promise.race([fontsReady, new Promise(function (resolve) { setTimeout(resolve, 2000) })]).then(function () {
       spines.forEach(function (e) { fitSpine(e.node, e.spec, e.face.offsetHeight / e.face.offsetWidth); e.node.setAttribute('data-ready', '') })
     })
   }
@@ -1445,8 +1444,11 @@ __FONTS_CSS__
   function initSpines() {
     applyThickness()
     layoutShelf()
-    const loads = Object.keys(FONT_LOADS).map(function (k) { return document.fonts.load(FONT_LOADS[k]) })
-    return Promise.all(loads).then(function () {
+    // Every spine is drawn at once in the book's own colour (plain), so none waits black while covers and fonts load;
+    // the guessed designs then replace them
+    paintSpines()
+    const loads = Object.keys(FONT_LOADS).map(function (k) { return document.fonts.load(FONT_LOADS[k]).catch(function () {}) })
+    return Promise.race([Promise.all(loads), new Promise(function (resolve) { setTimeout(resolve, 2500) })]).then(function () {
       return Promise.all(spines.map(function (e) {
         const f = e.feature
         if (f.placeholder) {   // no cover to read: use the colours it was drawn with
@@ -1461,7 +1463,7 @@ __FONTS_CSS__
           // the colour for small print (author, publisher mark): the lettering colour if it reads on the spine, else the accent
           g.ink = contrast(parseHex(g.fg), parseHex(g.bg)) >= 3 ? g.fg : (contrast(parseHex(g.accent), parseHex(g.bg)) >= 3 ? g.accent : g.fg)
           return f.logo ? stencilLogo(f.logo, g.ink).then(function (url) { e.logo = url }) : null
-        })
+        }).catch(function () { e.guess = null })   // a cover that can't be read keeps the plain spine; the others carry on
       }))
     }).then(paintSpines).then(function () {
       layoutShelf()
