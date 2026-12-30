@@ -346,6 +346,18 @@ a { color: inherit; text-decoration: none; }
 /* The phone arrows sit over the books, and invert whatever is behind them so they read on any spine colour */
 .carousel .controls { z-index: 45; mix-blend-mode: difference; }
 
+/* Looping back to the landing slide: the books wait just off the right edge already at shelf height and
+   spine-facing, so they slide sideways onto the shelf instead of travelling down into it (script D marks them
+   for the length of the move) */
+.slide--feature[data-shelf-enter][data-pos="off-next"] {
+  transform-origin: 0 calc(50% + var(--h) / 2);
+  translate: calc(100cqw + 160px) calc(50% - var(--h) / 2 - var(--shelf-b, 40px));
+  scale: var(--sv, 1);
+}
+.slide[data-shelf-enter][data-pos="off-next"] .book3d { transform-origin: 0 50%; transform: rotateX(0deg) rotateY(90deg); }
+.slide[data-shelf-enter][data-pos="off-next"] .book3d-wrap { perspective: 20000px; perspective-origin: 0 50%; }
+.slide[data-shelf-enter][data-pos="off-next"] .book3d > :not(.b3-spine) { visibility: hidden; }
+
 /* =============================================================================================
    7. 3D BOOK
    Built from flat faces in a preserve-3d box: front cover image, back board, spine, cover-board
@@ -1477,9 +1489,13 @@ __FONTS_CSS__
         else setPos(el, 'off-prev')                                           // on screen: leave left
       })
       whenBooksOffscreen(function () {
+        bookEls.forEach(function (el) { el.setAttribute('data-shelf-enter', '') })   // wait at shelf height, spine-facing (script S CSS)
         placeInstantly(bookEls, 'off-next')
         render(1)
-        setTimeout(function () { busy = false }, moveMs())
+        setTimeout(function () {
+          bookEls.forEach(function (el) { el.removeAttribute('data-shelf-enter') })
+          busy = false
+        }, moveMs())
       })
       return
     }
