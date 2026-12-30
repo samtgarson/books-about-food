@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Build a viewable copy of the spines-on-a-shelf exploration (spines.html).
 
-spines.html has placeholders for the Graphik font, the typefaces used on the spines, six cover
+spines.html has placeholders for the Graphik font, the typefaces used on the spines, ten cover
 images and four placeholder publisher marks. This fills them in and writes one standalone page.
 
 Usage:
     python3 docs/homepage-header/spines/build-spines.py                 # flat placeholder covers
-    python3 docs/homepage-header/spines/build-spines.py path/to/covers  # real covers: 1.jpg … 6.jpg
+    python3 docs/homepage-header/spines/build-spines.py path/to/covers  # real covers: 1.jpg … 10.jpg
     python3 docs/homepage-header/spines/build-spines.py --out /tmp/shelf.html
 
 Spine colours are guessed from the cover images, so with the flat placeholder covers every spine is
@@ -30,6 +30,10 @@ PLACEHOLDER_COVERS = [
     (800, 1063, '#3a5d8f'),
     (800, 1047, '#ece6c6'),
     (800, 976, '#f79a35'),
+    (800, 988, '#020202'),
+    (800, 1007, '#313195'),
+    (800, 1087, '#f2c5c5'),
+    (800, 1096, '#0d644a'),
 ]
 
 
@@ -58,7 +62,7 @@ def fonts_css() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('covers', nargs='?', help='folder containing 1.jpg … 6.jpg')
+    parser.add_argument('covers', nargs='?', help='folder containing 1.jpg … 10.jpg')
     parser.add_argument('--out', default=str(HERE / 'spines.built.html'))
     args = parser.parse_args()
 

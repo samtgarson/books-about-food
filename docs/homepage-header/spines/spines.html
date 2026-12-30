@@ -565,7 +565,7 @@ a { color: inherit; text-decoration: none; }
   .track { top: 64px; bottom: 0; }
   .slide--title { padding-top: 0; }
   .title-copy { max-width: 340px; }
-  .title-copy h2 { font-size: 64px; line-height: 1.04; max-width: none; }
+  .title-copy h2 { font-size: 64px; line-height: 1.04; max-width: 5em; }   /* two lines: Featured / cookbooks */
   .slide[data-pos="next"] { translate: calc(100cqw - 80px); }
   .slide--feature[data-pos="next"] { translate: calc(100cqw - 80px); }      /* peek 80px */
   .slide--feature[data-pos="prev"] { translate: calc(80px - var(--w)); }
@@ -801,6 +801,13 @@ __FONTS_CSS__
       palette: ["#f4ecdb"],
       designCommentary: 'Clever double use of the graphic "100," and the colour neatly gives the game away. The jolts of purple and acid-green carry the whole personality of the cover against all that calm cream.',
       authors: [{ name: 'Dan Keeling', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Code Noir', tm: 1.0, sv: 0.95,
+      spine: { font: 'serif', weight: 600, upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_4__',   // dummy mark standing in for the publisher's logo (Tra Publishing)
+      cover: { src: 'data:image/jpeg;base64,__COVER_7__', width: 800, height: 988 }, back: '#362a21', href: '#',
+      palette: ["#060606"],
+      designCommentary: 'Smart interplay between the striking type and the photography. It\'s elevated even further with the use of the deep black solid background and the gold treatment on the type.',
+      authors: [{ name: 'Lelani Lewis', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'An Alphabet for Gourmets', tm: 0.938, sv: 0.96,
       spine: { font: 'serif', weight: 400, upper: true },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_4__',   // dummy mark standing in for the publisher's logo (Picador)
@@ -808,6 +815,13 @@ __FONTS_CSS__
       palette: ["#e4e4db", "#433c39"],
       designCommentary: 'One linocut hand, a different table each time, completes the set. The feast is always crowded low while the title floats in the calm above. A shelf of M.F.K. Fisher, each a beautifully laid table.',
       authors: [{ name: 'M. F. K. Fisher', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Cool Pasta', tm: 0.625, sv: 0.9,
+      spine: { font: 'sans', weight: 700, round: 100 },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_3__',   // dummy mark standing in for the publisher's logo (Hardie Grant)
+      cover: { src: 'data:image/jpeg;base64,__COVER_8__', width: 800, height: 1007 }, back: '#5a5a95', href: '#',
+      palette: ["#333394", "#d9c77d"],
+      designCommentary: 'The blue and yellow colour combo alongside those wild flicks on the custom type makes the cover feel like Summer and being on holiday to me. Extra points for the embossing.',
+      authors: [{ name: 'Tom Jackson', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'With Rice', tm: 1.082, sv: 0.93,
       spine: { font: 'serif', weight: 500, upper: true },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_2__',   // dummy mark standing in for the publisher's logo (Ten Speed Press)
@@ -815,6 +829,13 @@ __FONTS_CSS__
       palette: ["#e84524", "#3e3b57"],
       designCommentary: 'Pattern piled on pattern. The tangerine frame contains the chaos, keeping the cover from tipping into noise. A cover happy to be busy, held together by one confident decision.',
       authors: [{ name: 'Chuck Cruz', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Kapusta', tm: 0.875, sv: 1.0,
+      spine: { font: 'serif', weight: 500, upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_1__',   // dummy mark standing in for the publisher's logo (Quadrille)
+      cover: { src: 'data:image/jpeg;base64,__COVER_9__', width: 800, height: 1087 }, back: '#8aba80', href: '#',
+      palette: ["#f1c4c3", "#347756", "#d6de7d"],
+      designCommentary: 'The cabbage (aka kapusta); an important ingredient in many ways within this region and its history is given a hero\'s welcome on the cover. Postcard-like; the vintage botanical illustration is accompanied by a pleasant colour scheme framed with eye-catching typography and pattern rails.  ',
+      authors: [{ name: 'Alissa Timoshkina', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'Cooking Italy, with Taste', tm: 0.742, sv: 0.88,
       spine: { font: 'serif', weight: 400 },   // guessed: stand-in for a vision step at upload
       logo: null,   // dummy mark standing in for the publisher's logo (Self Published)
@@ -822,6 +843,13 @@ __FONTS_CSS__
       palette: ["#3b5c8c", "#dbdace"],
       designCommentary: 'The cover borrows its colour from the illustrations, making them spill out into a sea of book. The type is set all around the dish, grounding the graphics in a tight visual offset.',
       authors: [{ name: 'David Davani', bg: '#ddd8d1', fg: '#1d1d1b' }] },
+    { title: 'Bubala', tm: 1.0, sv: 0.92,
+      spine: { font: 'sans', weight: 400, round: 0, upper: true },   // guessed: stand-in for a vision step at upload
+      logo: 'data:image/jpeg;base64,__LOGO_1__',   // dummy mark standing in for the publisher's logo (Quadrille)
+      cover: { src: 'data:image/jpeg;base64,__COVER_10__', width: 800, height: 1096 }, back: '#1f6a4b', href: '#',
+      palette: ["#0c644c", "#4b754a", "#04634c", "#316b4b"],
+      designCommentary: 'A tasteful representation of their restaurants with a rare example of smart branding represented well in book cover format.  ',
+      authors: [{ name: 'Marc Summers', bg: '#ddd8d1', fg: '#1d1d1b' }] },
     { title: 'More Than Sweet', tm: 0.875, sv: 0.9,
       spine: { font: 'sans', weight: 400, round: 30 },   // guessed: stand-in for a vision step at upload
       logo: 'data:image/jpeg;base64,__LOGO_3__',   // dummy mark standing in for the publisher's logo (Hardie Grant)
@@ -1014,14 +1042,23 @@ __FONTS_CSS__
     const merged = mergeClose(left.concat(left, rest), 46)
     const bg = merged[0].rgb
 
-    // Lettering: top quarter of the cover
-    const top = mergeClose(histogram(data, W, H, 0, 0, W, Math.round(H * .26), 1), 40)
-    let best = null
-    top.forEach(function (c) {
-      if (c.share < .0035 || distance(c.rgb, bg) < 70) return
-      const score = Math.min(contrast(c.rgb, bg), 8) * (.55 + .45 * saturation(c.rgb))
-      if (!best || score > best.score) best = { rgb: c.rgb, score: score, ratio: contrast(c.rgb, bg) }
-    })
+    // Lettering: the top quarter of the cover; if nothing there reads well against the background, look
+    // through the top 70% (titles that sit mid-cover)
+    function findLettering(bottom) {
+      const hist = mergeClose(histogram(data, W, H, 0, 0, W, Math.round(H * bottom), 1), 40)
+      let found = null
+      hist.forEach(function (c) {
+        if (c.share < .0035 || distance(c.rgb, bg) < 70) return
+        const score = Math.min(contrast(c.rgb, bg), 8) * (.55 + .45 * saturation(c.rgb))
+        if (!found || score > found.score) found = { rgb: c.rgb, score: score, ratio: contrast(c.rgb, bg) }
+      })
+      return found
+    }
+    let best = findLettering(.26)
+    if (!best || best.ratio < 3) {
+      const wider = findLettering(.7)
+      if (wider && (!best || wider.ratio > best.ratio)) best = wider
+    }
     let fg = best && best.ratio >= 1.8 ? best.rgb : (contrast([255, 255, 255], bg) > contrast([20, 20, 20], bg) ? [246, 242, 233] : [24, 22, 20])
 
     // Accent: the most colourful other colour on the whole cover
