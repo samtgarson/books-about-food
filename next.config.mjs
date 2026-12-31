@@ -23,6 +23,15 @@ const nextConfig = {
       bodySizeLimit: '4mb'
     }
   },
+  async headers() {
+    return [
+      {
+        // Lets email clients load our web fonts from another origin
+        source: '/fonts/:path*',
+        headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }]
+      }
+    ]
+  },
   // typedRoutes: true,
   images: Object.assign(imagesConfig, {
     minimumCacheTTL: 60 * 60 * 24 * 90 // 90 days

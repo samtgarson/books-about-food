@@ -34,8 +34,8 @@
   --color-tertiary-blue: #e0eaff;
 
   --font-sans:
-    Graphik, var(--font-graphik), ui-sans-serif, system-ui, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    var(--font-allo), ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
   --container-4xs: 14rem;
   --container-5xs: 12rem;

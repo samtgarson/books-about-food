@@ -16,7 +16,7 @@ html:has(.cookbook-quiz .quiz-home) {
   background: var(--paper);
   color: var(--ink);
   font:
-    15px/1.5 var(--font-graphik),
+    15px/1.5 var(--font-allo),
     system-ui,
     sans-serif;
 }

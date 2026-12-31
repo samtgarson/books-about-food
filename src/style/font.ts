@@ -1,19 +1,20 @@
 import localFont from 'next/font/local'
 
-const graphik = localFont({
+const allo = localFont({
   src: [
     {
-      path: '../assets/fonts/Graphik-Regular-Trial.otf',
+      path: '../../public/fonts/AlloSharp-Regular.woff2',
       weight: '400',
       style: 'normal'
     },
     {
-      path: '../assets/fonts/Graphik-Medium-Trial.otf',
+      // SemiBold, as Allo's Medium is too light for our labels and names
+      path: '../../public/fonts/AlloSharp-SemiBold.woff2',
       weight: '500',
       style: 'normal'
     }
   ],
-  variable: '--font-graphik'
+  variable: '--font-allo'
 })
 
-export const fontClassname = `${graphik.variable}`
+export const fontClassname = `${allo.variable}`

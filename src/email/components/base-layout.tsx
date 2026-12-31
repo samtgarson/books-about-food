@@ -50,20 +50,20 @@ export default function BaseLayout({
       `}
           </style>
           <Font
-            fontFamily="Graphik"
+            fontFamily="Allo"
             webFont={{
-              url: 'https://www.booksabout.food/_next/static/media/e31ac99f363526e6-s.p.otf',
-              format: 'opentype'
+              url: 'https://www.booksabout.food/fonts/AlloSharp-Regular.woff2',
+              format: 'woff2'
             }}
             fallbackFontFamily="sans-serif"
             fontWeight={400}
             fontStyle="normal"
           />
           <Font
-            fontFamily="Graphik"
+            fontFamily="Allo"
             webFont={{
-              url: 'https://www.booksabout.food/_next/static/media/d27f169d2802100a-s.p.otf',
-              format: 'opentype'
+              url: 'https://www.booksabout.food/fonts/AlloSharp-SemiBold.woff2',
+              format: 'woff2'
             }}
             fallbackFontFamily="sans-serif"
             fontWeight={500}
