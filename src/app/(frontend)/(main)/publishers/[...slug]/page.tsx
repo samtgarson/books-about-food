@@ -1,3 +1,4 @@
+import cn from 'classnames'
 import { Metadata, ResolvedMetadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -10,6 +11,7 @@ import {
   SkeletonPublisherBookList
 } from 'src/components/publishers/book-list'
 import { ClaimPublisherButton } from 'src/components/publishers/claim-button'
+import { EditPublisherButton } from 'src/components/publishers/edit/button'
 import { EditPublisherProvider } from 'src/components/publishers/edit/context'
 import { AddLogoButton } from 'src/components/publishers/edit/add-logo-button'
 import { Description } from 'src/components/publishers/edit/description'
@@ -89,11 +91,11 @@ export default async function PublisherPage(props: {
   return (
     <Wrap c={EditPublisherProvider} publisher={publisher} editMode={editing}>
       <Container belowNav>
-        <div className="flex flex-col gap-6 py-14 font-style-title sm:flex-row sm:items-center sm:justify-between">
-          <h1 title={publisher.name} className="self-start sm:self-auto">
+        <div className="flex items-center justify-between py-14 font-style-title">
+          <h1 title={publisher.name}>
             <EditableLogo />
           </h1>
-          <div className="flex flex-col gap-3 empty:hidden sm:flex-row">
+          <div className="flex gap-3 max-sm:hidden">
             <AddLogoButton />
             <ClaimPublisherButton />
           </div>
@@ -101,7 +103,16 @@ export default async function PublisherPage(props: {
         {collection && <FeaturedCollection collection={collection} />}
       </Container>
       <Container className="flex flex-row flex-wrap justify-between gap-12">
-        <Description className="w-min max-w-4xl shrink grow sm:min-w-[650px]" />
+        <div
+          className={cn(
+            'flex w-full flex-col gap-6 empty:hidden sm:contents',
+            !publisher.description && !collection && 'max-sm:-mt-8'
+          )}
+        >
+          <Description className="w-min max-w-4xl shrink grow max-sm:w-full sm:min-w-[650px]" />
+          <AddLogoButton className="sm:hidden" />
+          <ClaimPublisherButton className="sm:hidden" />
+        </div>
         <div className="w-96">
           {publisher.house && (
             <Detail maxWidth className="flex flex-col items-start gap-2">
@@ -135,6 +146,7 @@ export default async function PublisherPage(props: {
           <PublisherBookList publisher={publisher} />
         </Suspense>
       </Container>
+      <EditPublisherButton floating />
     </Wrap>
   )
 }

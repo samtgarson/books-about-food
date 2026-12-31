@@ -180,6 +180,17 @@
 @utility editing {
   &body {
     @apply bg-blue-grey;
+
+    /* Make room for the floating Finish Editing button */
+    @variant max-sm {
+      @apply pb-24;
+    }
+  }
+
+  &body [data-sonner-toaster] {
+    @variant max-sm {
+      --mobile-offset-bottom: 84px !important;
+    }
   }
 
   &body .edit-bg {

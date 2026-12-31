@@ -22,7 +22,7 @@ export const ClaimPublisherButton: FC<ClaimPublisherButtonProps> = ({
   return (
     <Sheet.Root>
       <Sheet.Trigger asChild>
-        <Button className={className} title="Claim this profile">
+        <Button className={className} title="Claim this profile" variant="dark">
           Claim Profile
         </Button>
       </Sheet.Trigger>

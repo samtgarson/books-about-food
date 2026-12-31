@@ -31,7 +31,8 @@ export const ClaimProfileButton: FC<ClaimProfileButtonProps> = ({
   if (profile.userId) return null
   return (
     <Button
-      className={cn(className, loading && 'text-base/50')}
+      className={cn(className, loading && 'opacity-50')}
+      variant="dark"
       onClick={() => openSheet('claimProfile', modalProps)}
       title={claim ? 'View instructions' : 'Claim this profile'}
     >
