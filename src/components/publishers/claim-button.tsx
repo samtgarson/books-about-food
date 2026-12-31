@@ -1,8 +1,6 @@
 'use client'
 
-import cn from 'classnames'
 import { FC } from 'react'
-import { Loader } from 'src/components/atoms/icons'
 import * as Sheet from 'src/components/atoms/sheet'
 import { Button } from '../atoms/button'
 import { contactProps } from '../atoms/contact-link'
@@ -24,14 +22,7 @@ export const ClaimPublisherButton: FC<ClaimPublisherButtonProps> = ({
   return (
     <Sheet.Root>
       <Sheet.Trigger asChild>
-        <Button
-          className={cn(
-            'flex items-center gap-2 transition-opacity',
-            className
-          )}
-          title="Claim this profile"
-        >
-          <Loader strokeWidth={1} />
+        <Button className={className} title="Claim this profile">
           Claim Profile
         </Button>
       </Sheet.Trigger>
