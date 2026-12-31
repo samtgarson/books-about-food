@@ -11,6 +11,7 @@ import {
 } from 'src/components/publishers/book-list'
 import { ClaimPublisherButton } from 'src/components/publishers/claim-button'
 import { EditPublisherProvider } from 'src/components/publishers/edit/context'
+import { AddLogoButton } from 'src/components/publishers/edit/add-logo-button'
 import { Description } from 'src/components/publishers/edit/description'
 import { EditableLogo } from 'src/components/publishers/edit/editable-logo'
 import { LinkList } from 'src/components/publishers/edit/link-list'
@@ -88,11 +89,14 @@ export default async function PublisherPage(props: {
   return (
     <Wrap c={EditPublisherProvider} publisher={publisher} editMode={editing}>
       <Container belowNav>
-        <div className="flex items-center justify-between py-14 font-style-title">
-          <h1 title={publisher.name}>
+        <div className="flex flex-col gap-6 py-14 font-style-title sm:flex-row sm:items-center sm:justify-between">
+          <h1 title={publisher.name} className="self-start sm:self-auto">
             <EditableLogo />
           </h1>
-          <ClaimPublisherButton />
+          <div className="flex flex-col gap-3 empty:hidden sm:flex-row">
+            <AddLogoButton />
+            <ClaimPublisherButton />
+          </div>
         </div>
         {collection && <FeaturedCollection collection={collection} />}
       </Container>
