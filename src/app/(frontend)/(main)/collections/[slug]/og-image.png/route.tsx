@@ -20,7 +20,7 @@ export async function GET(
         <OGTemplate.Title style={{ color: '#A5A5A4' }}>
           Cookbook Collection
         </OGTemplate.Title>
-        <OGTemplate.Title>{collection.title}</OGTemplate.Title>
+        <OGTemplate.Title maxLines={2}>{collection.title}</OGTemplate.Title>
       </OGTemplate.Half>
       <OGTemplate.Half right style={{ flexWrap: 'wrap' }}>
         {collection.colors.map((color, i) => (
