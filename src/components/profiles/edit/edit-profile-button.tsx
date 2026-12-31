@@ -1,7 +1,6 @@
 'use client'
 
 import { Button } from 'src/components/atoms/button'
-import { Edit2 } from 'src/components/atoms/icons'
 import { FinishEditingButton } from 'src/components/edit/in-place/finish-editing-button'
 import { useNav } from 'src/components/nav/context'
 import { useEditProfile } from './context'
@@ -39,7 +38,6 @@ export function EditProfileButton({
       loading={loading}
       variant={profile.userId ? 'secondary' : 'primary'}
     >
-      <Edit2 strokeWidth={1} />
       Edit Profile
     </Button>
   )
