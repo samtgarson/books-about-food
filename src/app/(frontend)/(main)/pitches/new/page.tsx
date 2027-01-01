@@ -7,6 +7,8 @@ import { TextArea } from 'src/components/form/textarea'
 import { createPitch } from 'src/core/services/pitches/create-pitch'
 import { call } from 'src/utils/service'
 
+export const revalidate = 3600
+
 export default function Page() {
   const action: FormAction = async (values) => {
     'use server'
