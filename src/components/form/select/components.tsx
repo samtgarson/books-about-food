@@ -48,7 +48,7 @@ export function SearchInput<
       })}
       className={cn(
         'grow bg-transparent focus:outline-hidden',
-        multi ? '-my-3 py-3' : 'absolute -inset-4 right-0 p-4'
+        multi ? '-my-3 min-w-10 basis-10 py-3' : 'absolute -inset-4 right-0 p-4'
       )}
     />
   )

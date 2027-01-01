@@ -64,7 +64,7 @@ async function homePreview() {
         background: '#000',
         padding: '0 80px',
         gap: 64,
-        fontFamily: 'Graphik'
+        fontFamily: 'Allo'
       }}
     >
       <img
@@ -168,7 +168,7 @@ async function resultPreview(result: QuizResult) {
         display: 'flex',
         background,
         color: ink,
-        fontFamily: 'Graphik',
+        fontFamily: 'Allo',
         padding: 64
       }}
     >

@@ -12,20 +12,20 @@ type FontOptions = Exclude<
 
 export async function loadFonts(): Promise<FontOptions> {
   const [regularData, mediumData] = await Promise.all([
-    readFile(join(process.cwd(), 'src/assets/fonts/Graphik-Regular-Trial.otf')),
-    readFile(join(process.cwd(), 'src/assets/fonts/Graphik-Medium-Trial.otf'))
+    readFile(join(process.cwd(), 'src/assets/fonts/AlloSharp-Regular.ttf')),
+    readFile(join(process.cwd(), 'src/assets/fonts/AlloSharp-SemiBold.ttf'))
   ])
 
   return [
     {
       data: regularData,
-      name: 'Graphik',
+      name: 'Allo',
       style: 'normal',
       weight: 400
     },
     {
       data: mediumData,
-      name: 'Graphik',
+      name: 'Allo',
       style: 'normal',
       weight: 700
     }
@@ -75,7 +75,7 @@ function Root({
         paddingRight: dims.margin,
         paddingBottom: dims.margin,
         paddingTop: dims.margin,
-        fontFamily: '"Graphik"',
+        fontFamily: '"Allo"',
         color: new Color(backgroundColor).isDark() ? 'white' : 'black'
       }}
     >
@@ -139,19 +139,21 @@ function Half({
 
 function Title({
   children,
-  style
+  style,
+  maxLines = 3
 }: {
   children: ReactNode
   style?: CSSProperties
+  maxLines?: number
 }) {
   return (
     <p
       style={{
         fontSize: 64,
-        lineHeight: 1.4,
         marginBottom: 0,
-        flexDirection: 'column',
-        gap: 6,
+        ...(typeof children === 'string'
+          ? { lineHeight: 1.2, ...clampLines(maxLines) }
+          : { lineHeight: 1.4, flexDirection: 'column', gap: 6 }),
         ...style
       }}
     >
@@ -159,18 +161,25 @@ function Title({
     </p>
   )
 }
+
 function Description({ children }: { children: ReactNode }) {
   return (
     <p
       style={{
         fontSize: 32,
         opacity: 0.6,
-        marginBottom: 0
+        marginBottom: 0,
+        ...clampLines(1)
       }}
     >
       {children}
     </p>
   )
+}
+
+// Text grows upwards towards the logo, so long text needs cutting short
+function clampLines(lines: number): CSSProperties {
+  return { display: 'block', lineClamp: lines, wordBreak: 'break-word' }
 }
 
 export const OGTemplate = { Root, Half, response, Title, Description }
