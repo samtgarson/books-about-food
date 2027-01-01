@@ -684,7 +684,7 @@ __FONTS_CSS__
 .spine__title, .spine__author { writing-mode: vertical-rl; white-space: nowrap; line-height: 1; margin: 0; }   /* top to bottom */
 .spine__title  { font-size: calc(var(--title-size) * 1cqw); }
 .spine__author { font-size: calc(var(--author-size) * 1cqw); letter-spacing: .1em; text-transform: uppercase; font-weight: 500; opacity: .92; }
-.spine__logo   { position: absolute; left: 50%; bottom: 15cqw; width: 56cqw; max-height: 30cqw; object-fit: contain; translate: -50% 0; z-index: 1; }
+.spine__logo   { position: absolute; left: 50%; bottom: var(--logo-lift, 20cqw); width: 56cqw; max-height: 30cqw; object-fit: contain; translate: -50% 0; z-index: 1; }
 
 /* Two typefaces, standing in for the cover's own: a sans and a serif; upper case if the cover's title is */
 .spine--sans  .spine__title { font-family: 'Allo', sans-serif; font-variation-settings: 'ROND' var(--sr, 50); font-weight: var(--sw, 500); letter-spacing: -.005em; }
@@ -1344,6 +1344,7 @@ __FONTS_CSS__
       e.spec = spec
       e.face.appendChild(e.node)
       e.node.style.setProperty('--sink', spec.ink || spec.fg)
+      if (e.svr) applyLogoLiftFor(e)
       e.slideEl.querySelector('.book3d').style.setProperty('--back', spec.bg)
     })
     // Don't wait on the fonts for ever: after 2s, fit the lettering with whatever has loaded
@@ -1400,11 +1401,23 @@ __FONTS_CSS__
       const w = it.w * s
       it.e.slideEl.style.setProperty('--shelf-x', (x + w / 2).toFixed(1))
       it.e.slideEl.style.setProperty('--sv', (s * it.sv).toFixed(4))
+      it.e.svr = it.sv
       shelfRanges.push({ e: it.e, left: x, right: x + w, top: H - hBase * s * it.sv })
       x += w + gap
     })
+    applyLogoLift()
     updateArrowColours()
   }
+
+  // Publisher marks share one baseline: the same distance above the floor on every spine, whatever its thickness or
+  // height. The spine is drawn at --sv times its natural size, so the offset (20% of a standard-thickness spine's
+  // width) is divided by the book's own height variation to come out equal on screen.
+  function applyLogoLiftFor(e) {
+    if (!e.node || !e.svr) return
+    const tm = 1 + (e.tm - 1) * SPINE_OPTIONS.tVar
+    e.node.style.setProperty('--logo-lift', (.2 * (e.face.offsetWidth / tm) / e.svr).toFixed(2) + 'px')
+  }
+  function applyLogoLift() { spines.forEach(applyLogoLiftFor) }
 
   // ---- Arrow colours ----------------------------------------------------------------------------------
   // On phones the arrows sit over the first and last spine: give each the light or dark that reads on the spine
