@@ -31,6 +31,24 @@ export type ButtonProps = BaseButtonProps &
       } & ComponentPropsWithoutRef<'button'>)
   )
 
+export function buttonClasses({
+  variant = 'primary',
+  loading,
+  disabled,
+  size = 'default',
+  className
+}: BaseButtonProps & { className?: string } = {}) {
+  return cn(
+    'relative block shrink-0 whitespace-nowrap transition ease-out rounded-full',
+    variants[variant],
+    className,
+    loading && 'pointer-events-none',
+    disabled && 'opacity-50 pointer-events-none',
+    size === 'default' && 'px-4 py-2.5 text-16',
+    size === 'small' && 'px-3 py-2 text-14'
+  )
+}
+
 export const Button = forwardRef(function Button(
   {
     variant = 'primary',
@@ -43,15 +61,13 @@ export const Button = forwardRef(function Button(
   }: ButtonProps,
   ref
 ) {
-  const classes = cn(
-    'relative block shrink-0 whitespace-nowrap transition ease-out rounded-full',
-    variants[variant],
-    className,
-    loading && 'pointer-events-none',
-    disabled && 'opacity-50 pointer-events-none',
-    size === 'default' && 'px-4 py-2.5 text-16',
-    size === 'small' && 'px-3 py-2 text-14'
-  )
+  const classes = buttonClasses({
+    variant,
+    loading,
+    disabled,
+    size,
+    className
+  })
   if ('href' in props === false) {
     return (
       <button

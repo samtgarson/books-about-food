@@ -1,29 +1,44 @@
 'use client'
 
-import cn from 'classnames'
 import { Button } from 'src/components/atoms/button'
-import { Check, Edit2 } from 'src/components/atoms/icons'
+import { FinishEditingButton } from 'src/components/edit/in-place/finish-editing-button'
 import { useNav } from 'src/components/nav/context'
 import { useEditProfile } from './context'
 
-export function EditProfileButton({ className }: { className?: string }) {
-  const { editMode, profile, loading } = useEditProfile()
-  const href = editMode
-    ? `/people/${profile.slug}`
-    : `/people/${profile.slug}/edit`
+export function EditProfileButton({
+  className,
+  floating
+}: {
+  className?: string
+  floating?: boolean
+}) {
+  const { editMode, profile, loading: saving } = useEditProfile()
   const { internalLoading } = useNav()
+  const href = `/people/${profile.slug}`
+  const loading = saving || internalLoading
+
+  if (editMode) {
+    return (
+      <FinishEditingButton
+        href={href}
+        floating={floating}
+        className={className}
+        loading={loading}
+      />
+    )
+  }
+  if (floating) return null
 
   return (
     <Button
-      href={href}
+      href={`${href}/edit`}
       scroll={false}
       replace
-      className={cn(className)}
-      loading={loading || internalLoading}
-      variant={editMode || !profile.userId ? 'primary' : 'secondary'}
+      className={className}
+      loading={loading}
+      variant={profile.userId ? 'secondary' : 'primary'}
     >
-      {editMode ? <Check strokeWidth={1} /> : <Edit2 strokeWidth={1} />}
-      {editMode ? 'Finish Editing' : 'Edit Profile'}
+      Edit Profile
     </Button>
   )
 }

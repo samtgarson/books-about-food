@@ -2,7 +2,6 @@
 
 import cn from 'classnames'
 import { FC, useMemo } from 'react'
-import { Loader } from 'src/components/atoms/icons'
 import { usePromise } from 'src/hooks/use-promise'
 import { Button } from '../../atoms/button'
 import { useSheet } from '../../sheets/global-sheet'
@@ -32,20 +31,11 @@ export const ClaimProfileButton: FC<ClaimProfileButtonProps> = ({
   if (profile.userId) return null
   return (
     <Button
-      className={cn(
-        'flex items-center gap-2 transition-opacity',
-        className,
-        loading && 'text-base/50'
-      )}
+      className={cn(className, loading && 'opacity-50')}
+      variant="dark"
       onClick={() => openSheet('claimProfile', modalProps)}
       title={claim ? 'View instructions' : 'Claim this profile'}
     >
-      <Loader
-        strokeWidth={1}
-        className={cn({
-          'animate-spin': loading
-        })}
-      />
       {loading ? 'Loading' : claim ? 'Claim in progress' : 'Claim Profile'}
     </Button>
   )

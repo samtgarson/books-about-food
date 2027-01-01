@@ -6,6 +6,7 @@ import { FavouriteButton } from 'src/components/favourites/favourite-button'
 import { ListContainer } from 'src/components/lists/list-container'
 import { ClaimProfileButton } from 'src/components/profiles/claim-button'
 import { ContributionList } from 'src/components/profiles/contribution-list'
+import { EditProfileButton } from 'src/components/profiles/edit/edit-profile-button'
 import { EditProfileProvider } from 'src/components/profiles/edit/context'
 import { EditableAvatar } from 'src/components/profiles/edit/editable-avatar'
 import { Field } from 'src/components/profiles/edit/field'
@@ -59,12 +60,12 @@ export async function ProfilePage({ slug, editing }: ProfilePageProps) {
                 attr="name"
                 className="mr-auto items-center font-style-title"
               />
-              <ClaimProfileButton className="mt-6 mb-10 w-full sm:hidden" />
               <Field
                 attr="description"
                 className="mt-4 max-w-prose text-16"
                 placeholder="Add a description"
               />
+              <ClaimProfileButton className="mt-6 w-full sm:hidden" />
               <div className="mt-8">
                 <Field attr="jobTitle" detail placeholder="Add a job title" />
                 <LocationField />
@@ -98,6 +99,7 @@ export async function ProfilePage({ slug, editing }: ProfilePageProps) {
           <ContributionList profile={profile} className="sm:mt-20" />
         </Suspense>
       </Container>
+      <EditProfileButton floating />
     </Wrap>
   )
 }

@@ -1,26 +1,44 @@
+'use client'
+
 import { Button } from 'src/components/atoms/button'
-import { Check, Edit2 } from 'src/components/atoms/icons'
+import { FinishEditingButton } from 'src/components/edit/in-place/finish-editing-button'
 import { useNav } from 'src/components/nav/context'
 import { useEditPublisher } from './context'
 
-export function EditPublisherButton({ className }: { className?: string }) {
-  const { editMode, publisher, loading } = useEditPublisher()
-  const href = editMode
-    ? `/publishers/${publisher.slug}`
-    : `/publishers/${publisher.slug}/edit`
+export function EditPublisherButton({
+  className,
+  floating
+}: {
+  className?: string
+  floating?: boolean
+}) {
+  const { editMode, publisher, loading: saving } = useEditPublisher()
   const { internalLoading } = useNav()
+  const href = `/publishers/${publisher.slug}`
+  const loading = saving || internalLoading
+
+  if (editMode) {
+    return (
+      <FinishEditingButton
+        href={href}
+        floating={floating}
+        className={className}
+        loading={loading}
+      />
+    )
+  }
+  if (floating) return null
 
   return (
     <Button
-      href={href}
+      href={`${href}/edit`}
       scroll={false}
-      variant={editMode ? 'primary' : 'tertiary'}
+      variant="tertiary"
       className={className}
-      loading={loading || internalLoading}
+      loading={loading}
       replace
     >
-      {editMode ? <Check strokeWidth={1} /> : <Edit2 strokeWidth={1} />}
-      {editMode ? 'Finish Editing' : 'Edit Publsher'}
+      Edit Publisher
     </Button>
   )
 }

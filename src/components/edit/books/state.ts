@@ -59,7 +59,7 @@ export class BookEditState {
     if (this.book.releaseDate) count++
     if (this.book.pages) count++
 
-    if (complete) return { text: `${count} / 3` }
+    if (complete) return { text: `${count}/3` }
   }
 
   get teamComplete(): StepCompletionMeta {

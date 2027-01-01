@@ -1,3 +1,4 @@
+import cn from 'classnames'
 import { Metadata, ResolvedMetadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -10,7 +11,9 @@ import {
   SkeletonPublisherBookList
 } from 'src/components/publishers/book-list'
 import { ClaimPublisherButton } from 'src/components/publishers/claim-button'
+import { EditPublisherButton } from 'src/components/publishers/edit/button'
 import { EditPublisherProvider } from 'src/components/publishers/edit/context'
+import { AddLogoButton } from 'src/components/publishers/edit/add-logo-button'
 import { Description } from 'src/components/publishers/edit/description'
 import { EditableLogo } from 'src/components/publishers/edit/editable-logo'
 import { LinkList } from 'src/components/publishers/edit/link-list'
@@ -92,12 +95,24 @@ export default async function PublisherPage(props: {
           <h1 title={publisher.name}>
             <EditableLogo />
           </h1>
-          <ClaimPublisherButton />
+          <div className="flex gap-3 max-sm:hidden">
+            <AddLogoButton />
+            <ClaimPublisherButton />
+          </div>
         </div>
         {collection && <FeaturedCollection collection={collection} />}
       </Container>
       <Container className="flex flex-row flex-wrap justify-between gap-12">
-        <Description className="w-min max-w-4xl shrink grow sm:min-w-[650px]" />
+        <div
+          className={cn(
+            'flex w-full flex-col gap-6 empty:hidden sm:contents',
+            !publisher.description && !collection && 'max-sm:-mt-8'
+          )}
+        >
+          <Description className="w-min max-w-4xl shrink grow max-sm:w-full sm:min-w-[650px]" />
+          <AddLogoButton className="sm:hidden" />
+          <ClaimPublisherButton className="sm:hidden" />
+        </div>
         <div className="w-96">
           {publisher.house && (
             <Detail maxWidth className="flex flex-col items-start gap-2">
@@ -131,6 +146,7 @@ export default async function PublisherPage(props: {
           <PublisherBookList publisher={publisher} />
         </Suspense>
       </Container>
+      <EditPublisherButton floating />
     </Wrap>
   )
 }
