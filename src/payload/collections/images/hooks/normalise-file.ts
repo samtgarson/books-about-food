@@ -1,16 +1,11 @@
 import { randomUUID } from 'crypto'
-import {
-  APIError,
-  type CollectionBeforeOperationHook,
-  type File
-} from 'payload'
+import { APIError, type CollectionBeforeOperationHook } from 'payload'
 import sharp from 'sharp'
-
-const SVG_RENDER_SIZE = 1200
+import { isSvg, SVG_MIME_TYPE } from '../svg'
 
 /**
- * All images are stored as PNGs. Payload converts other raster formats via
- * `formatOptions`, but passes SVGs through untouched, so render those here.
+ * Give every upload a unique name. SVGs are kept as vectors, everything else is
+ * converted to PNG by Payload via `formatOptions`.
  */
 export const normaliseFile: CollectionBeforeOperationHook = async function ({
   operation,
@@ -18,35 +13,34 @@ export const normaliseFile: CollectionBeforeOperationHook = async function ({
 }) {
   if (!['create', 'update'].includes(operation) || !req.file) return
 
-  if (isSvg(req.file)) {
-    const data = await renderSvg(req.file.data)
-    req.file = {
-      ...req.file,
-      data,
-      size: data.byteLength,
-      mimetype: 'image/png'
-    }
+  if (!isSvg(req.file)) {
+    req.file.name = `${randomUUID()}.png`
+    return
   }
 
-  req.file.name = `${randomUUID()}.png`
+  const data = await cleanSvg(req.file.data)
+  req.file = {
+    ...req.file,
+    data,
+    size: data.byteLength,
+    mimetype: SVG_MIME_TYPE,
+    name: `${randomUUID()}.svg`
+  }
 }
 
-function isSvg({ mimetype, name }: File) {
-  return (
-    mimetype.startsWith('image/svg+xml') || name.toLowerCase().endsWith('.svg')
-  )
-}
-
-async function renderSvg(data: Buffer) {
+/**
+ * Payload skips its check for scripts and other unsafe content when an SVG
+ * starts with an XML declaration, so remove it (and any byte order mark).
+ */
+async function cleanSvg(data: Buffer) {
   try {
-    return await sharp(data)
-      .resize({
-        width: SVG_RENDER_SIZE,
-        height: SVG_RENDER_SIZE,
-        fit: 'inside'
-      })
-      .png()
-      .toBuffer()
+    const source = new TextDecoder('utf-8', { fatal: true }).decode(data)
+    const cleaned = Buffer.from(
+      source.trimStart().replace(/^<\?xml[^>]*\?>\s*/i, '')
+    )
+    const { format } = await sharp(cleaned).metadata()
+    if (format !== 'svg') throw new Error('Not an SVG')
+    return cleaned
   } catch {
     throw new APIError(
       'This SVG could not be read. Please check the file or upload a PNG instead.',

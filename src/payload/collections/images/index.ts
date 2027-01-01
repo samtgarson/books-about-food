@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { imageUrl } from '../../../utils/image-url'
+import { addPlaceholder } from './hooks/add-placeholder'
 import { normaliseFile } from './hooks/normalise-file'
 
 export const Images: CollectionConfig = {
@@ -34,17 +35,7 @@ export const Images: CollectionConfig = {
   },
   hooks: {
     beforeOperation: [normaliseFile],
-    beforeChange: [
-      async function ({ data, req }) {
-        if (!req?.payloadUploadSizes?.blurPlaceholder) return data
-        const buffer = req.payloadUploadSizes.blurPlaceholder
-        const placeholderUrl = `data:image/png;base64,${buffer.toString('base64')}`
-        return {
-          ...data,
-          placeholderUrl
-        }
-      }
-    ]
+    beforeChange: [addPlaceholder]
   },
   fields: [
     {
