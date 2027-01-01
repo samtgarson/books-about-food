@@ -53,6 +53,16 @@ export const Publishers: CollectionConfig = {
       hasMany: false
     },
     {
+      name: 'symbol',
+      type: 'upload',
+      relationTo: 'images',
+      hasMany: false,
+      admin: {
+        description:
+          'Compact mark for book spines, ideally a black SVG with a transparent background. Falls back to the logo if empty.'
+      }
+    },
+    {
       name: 'description',
       type: 'textarea'
     },

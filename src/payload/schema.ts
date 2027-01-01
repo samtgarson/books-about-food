@@ -1112,6 +1112,9 @@ export const publishers = db_schema.table(
     logo: uuid('logo_id').references(() => images.id, {
       onDelete: 'set null'
     }),
+    symbol: uuid('symbol_id').references(() => images.id, {
+      onDelete: 'set null'
+    }),
     description: varchar('description'),
     website: varchar('website'),
     instagram: varchar('instagram'),
@@ -1139,6 +1142,7 @@ export const publishers = db_schema.table(
     uniqueIndex('publishers_name_idx').on(columns.name),
     uniqueIndex('publishers_slug_idx').on(columns.slug),
     index('publishers_logo_idx').on(columns.logo),
+    index('publishers_symbol_idx').on(columns.symbol),
     index('publishers_house_idx').on(columns.house),
     index('publishers_updated_at_idx').on(columns.updatedAt),
     index('publishers_created_at_idx').on(columns.createdAt)
@@ -2281,6 +2285,11 @@ export const relations_publishers = relations(publishers, ({ one, many }) => ({
     fields: [publishers.logo],
     references: [images.id],
     relationName: 'logo'
+  }),
+  symbol: one(images, {
+    fields: [publishers.symbol],
+    references: [images.id],
+    relationName: 'symbol'
   }),
   house: one(publishers, {
     fields: [publishers.house],
