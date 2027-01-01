@@ -1,5 +1,5 @@
 import { Container } from 'src/components/atoms/container'
-import { LogoShape } from 'src/components/icons/logo-shape'
+import { Logo } from 'src/components/atoms/logo'
 import { CurrentYear } from './current-year'
 import { footerData } from './data'
 import { FooterItem, FooterItemExternal } from './items'
@@ -11,7 +11,7 @@ export const Footer = async () => {
       <Container>
         <div className="flex flex-col flex-wrap items-stretch justify-between gap-8 sm:flex-row">
           <div className="flex flex-col justify-between gap-8">
-            <LogoShape text className="h-auto w-16" />
+            <Logo className="w-24" />
             <p className="text-18 font-medium">
               Beautifully designed cookbooks and the people making them
             </p>

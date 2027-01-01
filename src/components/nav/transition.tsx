@@ -10,8 +10,7 @@ import {
   useRef,
   useState
 } from 'react'
-import { LogoShape } from '../icons/logo-shape'
-import { LogoText } from '../icons/logo-text'
+import { Logo } from '../atoms/logo'
 import { useSheet } from '../sheets/global-sheet'
 
 function findClosestAnchor(
@@ -98,22 +97,13 @@ export const Transition = forwardRef<TransitionControl, TransitionProps>(
             className="fixed inset-0 z-page-transition flex flex-col items-center justify-center bg-grey"
           >
             <div className="flex scale-75 flex-col items-center justify-center gap-8 sm:scale-100">
-              <div className="relative">
-                <motion.div
-                  initial={{ scale: 0.5 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                >
-                  {' '}
-                  <LogoShape />
-                </motion.div>
-                <LogoText
-                  className="absolute inset-x-0 top-1/2 mx-auto text-white"
-                  initial={{ y: '-40%' }}
-                  animate={{ y: '-50%' }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                />
-              </div>
+              <motion.div
+                initial={{ scale: 0.5 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.4, ease: 'easeOut' }}
+              >
+                <Logo className="w-48" />
+              </motion.div>
               <motion.p
                 aria-label="One moment please"
                 initial={{ opacity: 0, y: 20 }}

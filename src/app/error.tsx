@@ -4,8 +4,8 @@ import * as Sentry from '@sentry/nextjs'
 import { useEffect } from 'react'
 import { Button } from 'src/components/atoms/button'
 import { Container } from 'src/components/atoms/container'
+import { Logo } from 'src/components/atoms/logo'
 import { PageTitle } from 'src/components/atoms/page-title'
-import { LogoShape } from 'src/components/icons/logo-shape'
 
 export default function Error({
   error,
@@ -21,7 +21,7 @@ export default function Error({
 
   return (
     <Container belowNav>
-      <LogoShape text className="h-auto w-16" />
+      <Logo className="w-24" />
       <PageTitle className="pb-8!">Something went wrong</PageTitle>
       <p className="mb-4">
         Apologies for any inconvenience, our team has already been notified.
