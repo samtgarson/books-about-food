@@ -1,6 +1,6 @@
-import { randomUUID } from 'crypto'
 import type { CollectionConfig } from 'payload'
 import { imageUrl } from '../../../utils/image-url'
+import { normaliseFile } from './hooks/normalise-file'
 
 export const Images: CollectionConfig = {
   slug: 'images',
@@ -33,13 +33,7 @@ export const Images: CollectionConfig = {
     defaultColumns: ['filename', 'owner', 'imageType', 'caption']
   },
   hooks: {
-    beforeOperation: [
-      async function ({ operation, req }) {
-        if (['create', 'update'].includes(operation) && req.file) {
-          req.file.name = randomUUID() + '.png'
-        }
-      }
-    ],
+    beforeOperation: [normaliseFile],
     beforeChange: [
       async function ({ data, req }) {
         if (!req?.payloadUploadSizes?.blurPlaceholder) return data
