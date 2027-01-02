@@ -6,13 +6,28 @@
   clip-path: circle(47% at 50% 50%);
 }
 
+.loading {
+  opacity: 0;
+}
+
+/* With reduced motion the words only cross-fade */
+@media (prefers-reduced-motion: reduce) {
+  .lettering {
+    animation: loading-fade 0.3s 3.792s reverse both;
+  }
+
+  .loading {
+    animation: loading-fade 0.3s calc(3.792s + 0.3s) both;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .logo {
     animation: pop 0.425s both;
   }
 
   .lettering,
-  .word,
+  .name,
   .stack,
   .hand,
   .book {
@@ -20,6 +35,20 @@
     animation-iteration-count: infinite;
     animation-fill-mode: both;
     animation-timing-function: linear;
+  }
+
+  /* The name plays once. If the page is still not ready, LOADING takes over. */
+  .lettering,
+  .name {
+    animation-iteration-count: 1;
+  }
+
+  .loading {
+    transform-origin: 503px 500.6px;
+    animation:
+      loading-fade 0.212s 3.488s both,
+      loading-enter 0.971s 3.276s cubic-bezier(0.333, 0, 0.113, 1) both,
+      loading-turn 3.792s 4.247s infinite;
   }
 
   .lettering {
@@ -97,6 +126,40 @@
   .book10 {
     transform-origin: 537.8px 278.4px;
     animation-name: book-10-move, book-10-tilt;
+  }
+}
+
+@keyframes loading-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes loading-enter {
+  from {
+    rotate: 130deg;
+  }
+
+  to {
+    rotate: 0deg;
+  }
+}
+
+/* One full turn as each stack of books is whisked away */
+@keyframes loading-turn {
+  0%,
+  66.4% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1);
+  }
+
+  88%,
+  100% {
+    rotate: -360deg;
   }
 }
 

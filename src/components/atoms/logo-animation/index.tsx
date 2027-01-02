@@ -4,8 +4,10 @@ import styles from './logo-animation.module.css'
 
 /**
  * The circle logo building itself: the hand swings in, the books drop onto it
- * one by one, the lettering spins round, then it clears and starts again. Plain SVG and CSS, so it starts
- * as soon as it mounts. Shows the finished logo when motion is reduced.
+ * one by one and the name spins into place. That lasts 3.8 seconds, then the
+ * books repeat with LOADING in place of the name for as long as it is shown.
+ * Plain SVG and CSS, so it starts as soon as it mounts. With reduced motion it
+ * is the finished logo, standing still.
  */
 export function LogoAnimation({ className }: { className?: string }) {
   return (
@@ -17,10 +19,16 @@ export function LogoAnimation({ className }: { className?: string }) {
       <rect width="1000" height="1000" fill="#ecd16f" />
       <g transform="translate(30 30) scale(0.94)">
         <g className={styles.lettering} fill="#1d1d1b" fillRule="evenodd">
-          <path d={words.books} className={cn(styles.word, styles.books)} />
-          <path d={words.about} className={cn(styles.word, styles.about)} />
-          <path d={words.food} className={cn(styles.word, styles.food)} />
+          <path d={words.books} className={cn(styles.name, styles.books)} />
+          <path d={words.about} className={cn(styles.name, styles.about)} />
+          <path d={words.food} className={cn(styles.name, styles.food)} />
         </g>
+        <path
+          d={words.loading}
+          className={styles.loading}
+          fill="#1d1d1b"
+          fillRule="evenodd"
+        />
         <g className={styles.stack}>
           {books
             .map((book, index) => (
