@@ -3,6 +3,7 @@
 import { FC, useState, type JSX } from 'react'
 import { useUserAgent } from 'src/hooks/use-user-agent'
 import { authClient } from 'src/lib/auth/client'
+import { signInErrorCode, signInUrl } from 'src/lib/auth/sign-in-errors'
 import z from 'zod'
 import { Button } from '../atoms/button'
 import { Form } from '../form'
@@ -49,12 +50,17 @@ export const SignInButtons: FC<SignInButtonsProps> = ({
         <>
           <p className="text-center">or</p>
           <Button
-            onClick={() => {
+            onClick={async () => {
               setGoogleLoading(true)
-              authClient.signIn.social({
+              const { error } = await authClient.signIn.social({
                 provider: 'google',
-                callbackURL: callbackUrl
+                callbackURL: callbackUrl,
+                errorCallbackURL: signInUrl({ callbackUrl })
               })
+              if (!error) return
+              window.location.assign(
+                signInUrl({ callbackUrl, error: signInErrorCode(error.status) })
+              )
             }}
             className="relative flex items-center justify-center gap-3 border border-neutral-grey"
             type="button"
