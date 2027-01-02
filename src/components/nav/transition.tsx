@@ -10,8 +10,7 @@ import {
   useRef,
   useState
 } from 'react'
-import { LogoShape } from '../icons/logo-shape'
-import { LogoText } from '../icons/logo-text'
+import { LogoAnimation } from '../atoms/logo-animation'
 import { useSheet } from '../sheets/global-sheet'
 
 function findClosestAnchor(
@@ -92,52 +91,14 @@ export const Transition = forwardRef<TransitionControl, TransitionProps>(
         {show && (
           <motion.div
             key="transition"
+            role="status"
+            aria-label="One moment please"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { delay: 0.1 } }}
-            className="fixed inset-0 z-page-transition flex flex-col items-center justify-center bg-grey"
+            className="fixed inset-0 z-page-transition flex items-center justify-center bg-grey"
           >
-            <div className="flex scale-75 flex-col items-center justify-center gap-8 sm:scale-100">
-              <div className="relative">
-                <motion.div
-                  initial={{ scale: 0.5 }}
-                  animate={{ scale: 1 }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                >
-                  {' '}
-                  <LogoShape />
-                </motion.div>
-                <LogoText
-                  className="absolute inset-x-0 top-1/2 mx-auto text-white"
-                  initial={{ y: '-40%' }}
-                  animate={{ y: '-50%' }}
-                  transition={{ duration: 0.4, ease: 'easeOut' }}
-                />
-              </div>
-              <motion.p
-                aria-label="One moment please"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 1 }}
-                transition={{ duration: 0.4, ease: 'easeOut', delay: 0.1 }}
-                className="all-caps"
-              >
-                {'One moment please'.split('').map((char, index) => (
-                  <motion.span
-                    key={index}
-                    animate={{ opacity: [0.6, 1, 0.6] }}
-                    transition={{
-                      duration: 1,
-                      ease: 'easeInOut',
-                      delay: 0.1 + index * 0.1,
-                      repeat: Infinity,
-                      repeatDelay: 1.75
-                    }}
-                  >
-                    {char}
-                  </motion.span>
-                ))}
-              </motion.p>
-            </div>
+            <LogoAnimation className="size-45 sm:size-60" />
           </motion.div>
         )}
       </AnimatePresence>
