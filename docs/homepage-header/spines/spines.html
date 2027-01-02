@@ -1415,7 +1415,7 @@ __FONTS_CSS__
   function applyLogoLiftFor(e) {
     if (!e.node || !e.svr) return
     const tm = 1 + (e.tm - 1) * SPINE_OPTIONS.tVar
-    e.node.style.setProperty('--logo-lift', (.2 * (e.face.offsetWidth / tm) / e.svr).toFixed(2) + 'px')
+    e.node.style.setProperty('--logo-lift', (.23 * (e.face.offsetWidth / tm) / e.svr).toFixed(2) + 'px')
   }
   function applyLogoLift() { spines.forEach(applyLogoLiftFor) }
 
