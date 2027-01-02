@@ -11,6 +11,7 @@ import {
   useState
 } from 'react'
 import z from 'zod'
+import { ErrorMessage } from '../atoms/error-message'
 import { FormContext, FormErrors, FormStyleVariant } from './context'
 
 export type FormAction<S = unknown> = (values: S) => Promise<FormErrors | void>
@@ -45,6 +46,9 @@ export function Form<T extends z.ZodType | undefined = undefined>({
   const wrappedAction = useCallback(
     async (data: FormData) => {
       if (!action) return
+      // Not done with Radix's onClearServerErrors: React resets the form after
+      // every action, which would clear the errors that action just returned
+      setErrors(undefined)
       let errors: FormErrors | void = undefined
       const values = Object.fromEntries(data.entries())
       if (!schema) {
@@ -100,12 +104,14 @@ export function Form<T extends z.ZodType | undefined = undefined>({
         ref={formRef}
         action={typeof action === 'string' ? action : wrappedAction}
         className={cn(
+          // Give an error its own line above buttons that sit side by side
+          '[&_.flex:not(.flex-col):has(>[data-error-message])]:flex-wrap',
+          '[&_.flex:not(.flex-col)>[data-error-message]]:order-first',
           !naked && 'flex w-full max-w-xl flex-col gap-4',
           className
         )}
-        onClearServerErrors={() => setErrors(undefined)}
       >
-        {errors?.BASE && <p>{errors.BASE.message}</p>}
+        {errors?.BASE && <ErrorMessage>{errors.BASE.message}</ErrorMessage>}
         {success && successMessage ? successMessage : children}
       </RForm.Root>
     </FormContext.Provider>

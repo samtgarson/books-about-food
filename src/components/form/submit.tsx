@@ -3,6 +3,7 @@
 import { Form } from 'radix-ui'
 import { useFormStatus } from 'react-dom'
 import { Button, ButtonProps } from '../atoms/button'
+import { ErrorMessage } from '../atoms/error-message'
 import { useForm } from './context'
 
 export function Submit({ variant = 'dark', ...props }: ButtonProps) {
@@ -12,9 +13,7 @@ export function Submit({ variant = 'dark', ...props }: ButtonProps) {
   return (
     <>
       {errors && '_' in errors && (
-        <p className="text-primary-red" aria-live="assertive">
-          {errors._.message}
-        </p>
+        <ErrorMessage>{errors._.message}</ErrorMessage>
       )}
       <Form.Submit asChild>
         <Button {...props} loading={pending} variant={variant} />

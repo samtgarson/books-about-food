@@ -2,6 +2,7 @@
 
 import { headers } from 'next/headers'
 import { auth } from 'src/auth'
+import { signInUrl } from 'src/lib/auth/sign-in-errors'
 
 export async function emailSignIn({
   email,
@@ -10,17 +11,23 @@ export async function emailSignIn({
   email: string
   redirect?: string
 }) {
+  const callbackURL = redirect || '/'
   await (
     auth.api as unknown as {
       signInMagicLink: (opts: {
-        body: { email: string; callbackURL: string }
+        body: {
+          email: string
+          callbackURL: string
+          errorCallbackURL: string
+        }
         headers: Headers
       }) => Promise<unknown>
     }
   ).signInMagicLink({
     body: {
       email,
-      callbackURL: redirect || '/'
+      callbackURL,
+      errorCallbackURL: signInUrl({ callbackUrl: callbackURL })
     },
     headers: await headers()
   })

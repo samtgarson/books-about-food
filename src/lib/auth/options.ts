@@ -1,7 +1,10 @@
+import * as Sentry from '@sentry/nextjs'
+import { isAPIError } from 'better-auth/api'
 import { nextCookies } from 'better-auth/next-js'
 import { customSession, magicLink } from 'better-auth/plugins'
 import type { PayloadAuthOptions } from 'payload-auth/better-auth/plugin'
 import { appUrl } from 'src/utils/app-url'
+import { signInPath } from './sign-in-errors'
 
 // Imported lazily in the callbacks below to avoid a circular dependency with payload.config.
 
@@ -10,6 +13,15 @@ const baseURL = appUrl()
 export const betterAuthPluginOptions: PayloadAuthOptions = {
   betterAuthOptions: {
     baseURL,
+    onAPIError: {
+      errorURL: signInPath,
+      onError(error) {
+        // Expected failures, such as an expired link, aren't worth reporting
+        if (isAPIError(error) && error.statusCode < 500) return
+        console.error('Auth error: ', error)
+        Sentry.captureException(error)
+      }
+    },
     socialProviders: {
       google: {
         clientId: process.env.GOOGLE_CLIENT_ID!,
