@@ -1318,7 +1318,9 @@ __FONTS_CSS__
   // the other five (marked `placeholder`) have invented titles and a generated stand-in cover (below), so
   // the shelf has enough books to look like one.
   // =============================================================================================
-  const SPINE_OPTIONS = { mode: 'guessed', logos: true, hVar: 1, tVar: 1 }
+  // A spine shows a publisher mark only when that publisher has an SVG uploaded. None have yet, so the marks are off;
+  // open the page with #logos to preview the dummy marks.
+  const SPINE_OPTIONS = { mode: 'guessed', logos: location.hash.indexOf('logos') > -1, hVar: 1, tVar: 1 }
 
   const spines = []                // one per book: { index, feature, slideEl, face, guess, logo, node, tm, sv }
   slides.forEach(function (slide, index) {
@@ -2185,7 +2187,7 @@ __FONTS_CSS__
     { group: 'Shelf' },
     { key: 'shMode', label: 'Spine design', type: 'select', def: 'guessed', options: [['guessed', 'Guessed from the cover'], ['plain', 'Plain: book colour, white title']],
       onChange: function (v) { SPINE_OPTIONS.mode = v; paintSpines() } },
-    { key: 'shLogos', label: 'Publisher marks', type: 'select', def: 'on', options: [['on', 'Show'], ['off', 'Hide']],
+    { key: 'shLogos', label: 'Publisher marks', type: 'select', def: location.hash.indexOf('logos') > -1 ? 'on' : 'off', options: [['on', 'Show'], ['off', 'Hide']],
       onChange: function (v) { SPINE_OPTIONS.logos = v === 'on'; paintSpines() } },
     { key: 'shHeight', label: 'Variety in height', min: 0, max: 1.6, step: .05, def: 1, fmt: function (v) { return Math.round(v * 100) + '%' },
       onChange: function (v) { SPINE_OPTIONS.hVar = v; layoutShelf() } },
