@@ -100,6 +100,11 @@ export const betterAuthPluginOptions: PayloadAuthOptions = {
     allowedFields: ['name', 'email'],
     collectionOverrides: ({ collection }) => {
       for (const field of collection.fields) {
+        // Signing up with a magic link doesn't ask for a name, so it starts out
+        // empty and can be filled in from the account page.
+        if ('name' in field && field.name === 'name' && field.type === 'text') {
+          field.validate = () => true as const
+        }
         if (
           'name' in field &&
           field.name === 'email' &&
