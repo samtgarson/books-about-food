@@ -15,7 +15,7 @@ export async function upload(
   const files = await Promise.all(blobs.map(parseFile))
 
   if (files.length === 1 && cropArea) {
-    files[0].data = await cropImage(files[0].data, cropArea)
+    files[0] = await cropImage(files[0], cropArea)
   }
 
   return call(createImages, {
@@ -32,8 +32,8 @@ async function parseFile(file: Blob): Promise<File> {
   }
 }
 
-async function cropImage(file: Buffer, cropArea: Area) {
-  const output = await sharp(file)
+async function cropImage(file: File, cropArea: Area): Promise<File> {
+  const data = await sharp(file.data)
     .extract({
       left: cropArea.x,
       top: cropArea.y,
@@ -43,5 +43,10 @@ async function cropImage(file: Buffer, cropArea: Area) {
     .toFormat('png')
     .toBuffer()
 
-  return output
+  return {
+    data,
+    mimetype: 'image/png',
+    name: 'cropped.png',
+    size: data.byteLength
+  }
 }

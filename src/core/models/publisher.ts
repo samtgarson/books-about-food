@@ -17,6 +17,7 @@ export class Publisher extends BaseModel {
   website?: string
   instagram?: string
   logo?: Image
+  symbol?: Image
   imprints: PublisherRef[]
   house?: PublisherRef
   hiddenBooks: string[] = []
@@ -36,6 +37,7 @@ export class Publisher extends BaseModel {
 
     // Validate relationships are populated
     const logo = optionalPopulated(attrs.logo, 'Publisher.logo')
+    const symbol = optionalPopulated(attrs.symbol, 'Publisher.symbol')
     const house = optionalPopulated(attrs.house, 'Publisher.house')
 
     // Validate imprints join field
@@ -50,6 +52,9 @@ export class Publisher extends BaseModel {
     this.instagram = attrs.instagram ?? undefined
     this.logo = logo
       ? new Image(logo, `Logo for ${attrs.name}`, true)
+      : undefined
+    this.symbol = symbol
+      ? new Image(symbol, `Symbol for ${attrs.name}`, true)
       : undefined
     this.imprints = imprints
     this.house = house

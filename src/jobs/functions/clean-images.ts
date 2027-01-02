@@ -1,4 +1,4 @@
-import { and, eq, isNull } from '@payloadcms/db-postgres/drizzle'
+import { and, eq, isNull, or } from '@payloadcms/db-postgres/drizzle'
 import type { Payload } from 'payload'
 import { inngest } from 'src/jobs'
 import {
@@ -16,7 +16,10 @@ async function findOrphanedImageIds(payload: Payload) {
     .leftJoin(books, eq(books.coverImage, images.id))
     .leftJoin(books_preview_images, eq(books_preview_images.image, images.id))
     .leftJoin(profiles, eq(profiles.avatar, images.id))
-    .leftJoin(publishers, eq(publishers.logo, images.id))
+    .leftJoin(
+      publishers,
+      or(eq(publishers.logo, images.id), eq(publishers.symbol, images.id))
+    )
     .where(
       and(
         isNull(books.id),

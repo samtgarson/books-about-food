@@ -320,6 +320,10 @@ export interface Publisher {
   name: string;
   slug: string;
   logo?: (string | null) | Image;
+  /**
+   * Compact mark for book spines, ideally a black SVG with a transparent background. Falls back to the logo if empty.
+   */
+  symbol?: (string | null) | Image;
   description?: string | null;
   website?: string | null;
   instagram?: string | null;
@@ -1738,6 +1742,7 @@ export interface PublishersSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   logo?: T;
+  symbol?: T;
   description?: T;
   website?: T;
   instagram?: T;
