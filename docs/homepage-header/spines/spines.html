@@ -368,6 +368,10 @@ a { color: inherit; text-decoration: none; }
    the View Book link below it (the .all-caps class), a little quieter. */
 .carousel .commentary__label { color: var(--white); opacity: .72; }
 
+/* Tint: the header and carousel take a dark shade from the book in focus (script S sets --tint on .hero) and
+   fade to the next as the slides move. The landing slide has none, so it returns to the plain header colour. */
+.hero, .hero .carousel { background-color: var(--tint, var(--black)); transition: background-color .8s ease-out; }
+
 /* =============================================================================================
    7. 3D BOOK
    Built from flat faces in a preserve-3d box: front cover image, back board, spine, cover-board
@@ -1226,6 +1230,7 @@ __FONTS_CSS__
   // placed (unseen) just outside that edge, then animated in.
   function render(dir) {
     dir = dir || 1
+    if (typeof updateTint === 'function') updateTint()
     const plan = slideEls.map(function (el, i) {
       const d = ((i - current) % n + n) % n
       const was = el.dataset.pos
@@ -1418,6 +1423,27 @@ __FONTS_CSS__
     e.node.style.setProperty('--logo-lift', (.23 * (e.face.offsetWidth / tm) / e.svr).toFixed(2) + 'px')
   }
   function applyLogoLift() { spines.forEach(applyLogoLiftFor) }
+
+  // ---- Header tint ------------------------------------------------------------------------------------
+  // The darkest colour in the book's palette, kept dark (lightness capped) so the white text always reads.
+  // In the app this would be picked from the swatches already stored on the book.
+  function tintFor(feature) {
+    if (!feature || !feature.palette || !feature.palette.length) return ''
+    const dark = feature.palette.map(hexToRgb).sort(function (a, b) { return luminance(a) - luminance(b) })[0]
+    const r = dark[0] / 255, g = dark[1] / 255, b = dark[2] / 255
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min
+    let h = 0
+    if (d) h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+    const s = d ? Math.min(.55, d / (1 - Math.abs(2 * l - 1))) : 0
+    return 'hsl(' + Math.round(h * 60) + ' ' + Math.round(s * 100) + '% ' + Math.round(Math.min(l, .17) * 100) + '%)'
+  }
+  function updateTint() {
+    const hero = document.querySelector('.hero')
+    if (!hero || location.hash.indexOf('notint') > -1) return
+    const t = tintFor(slides[current] && slides[current].feature)
+    if (t) hero.style.setProperty('--tint', t)
+    else hero.style.removeProperty('--tint')
+  }
 
   // ---- Arrow colours ----------------------------------------------------------------------------------
   // On phones the arrows sit over the first and last spine: give each the light or dark that reads on the spine
