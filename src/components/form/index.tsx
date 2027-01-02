@@ -104,6 +104,9 @@ export function Form<T extends z.ZodType | undefined = undefined>({
         ref={formRef}
         action={typeof action === 'string' ? action : wrappedAction}
         className={cn(
+          // Give an error its own line above buttons that sit side by side
+          '[&_.flex:not(.flex-col):has(>[data-error-message])]:flex-wrap',
+          '[&_.flex:not(.flex-col)>[data-error-message]]:order-first',
           !naked && 'flex w-full max-w-xl flex-col gap-4',
           className
         )}

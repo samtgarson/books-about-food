@@ -7,7 +7,18 @@ test.describe('Sign in', () => {
       callbackURL: '/',
       errorCallbackURL: '/auth/sign-in?callbackUrl=%2F'
     })
-    await page.goto(`/api/auth/magic-link/verify?${params}`)
+    const response = await page.request.get(
+      `/api/auth/magic-link/verify?${params}`,
+      { maxRedirects: 0 }
+    )
+
+    // Previews share production's BASE_URL, so the redirect points at the live
+    // site. Follow it on the site under test instead.
+    const { pathname, search } = new URL(
+      response.headers().location,
+      response.url()
+    )
+    await page.goto(pathname + search)
 
     await expect(
       page.getByText('That link has expired or has already been used')

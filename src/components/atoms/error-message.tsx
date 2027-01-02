@@ -10,10 +10,11 @@ export function ErrorMessage({
   return (
     <div
       role="alert"
+      data-error-message
       {...props}
       className={cn(
         className,
-        'flex w-full items-center gap-3 border border-primary-red bg-primary-red/15 p-4 text-black'
+        'flex w-full shrink-0 items-center gap-3 border border-primary-red bg-primary-red/15 p-4 text-black'
       )}
     >
       <AlertTriangle
