@@ -1437,7 +1437,7 @@ __FONTS_CSS__
     let h = 0
     if (d) h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
     const s = d ? Math.min(.55, d / (1 - Math.abs(2 * l - 1))) : 0
-    return 'hsl(' + Math.round(h * 60) + ' ' + Math.round(s * 100) + '% ' + Math.round(Math.min(l, .17) * 100) + '%)'
+    return 'hsl(' + Math.round(h * 60) + ' ' + Math.round(s * 100) + '% ' + Math.round(Math.min(l, .12) * 100) + '%)'
   }
   function updateTint() {
     const hero = document.querySelector('.hero')
