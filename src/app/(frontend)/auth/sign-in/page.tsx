@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
-import { Logo } from 'src/components/atoms/logo'
 import { SignInButtons } from 'src/components/auth/sign-in-buttons'
+import { Logo } from 'src/components/nav/logo'
 
 export const metadata: Metadata = {
   title: 'Sign In'
@@ -19,8 +19,8 @@ export default async function SignInPage(props: PageProps<'/auth/sign-in'>) {
 
   return (
     <div className="flex flex-col gap-8">
-      <Link href="/" className="mb-8 self-start">
-        <Logo className="w-32" />
+      <Link href="/" className="mb-16 block">
+        <Logo />
       </Link>
       {error && (
         <p className="max-w-xl">

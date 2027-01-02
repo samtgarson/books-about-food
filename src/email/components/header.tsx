@@ -7,10 +7,9 @@ export default function Header() {
     <Text>
       <a className="text-18 font-medium no-underline" href={appUrl()}>
         <img
-          src={assetUrl('/logo.png')}
+          src={assetUrl('/wordmark.png')}
           alt="Books About Food"
-          width="96"
-          height="96"
+          width="180"
         />
       </a>
     </Text>

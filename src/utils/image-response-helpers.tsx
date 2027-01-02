@@ -1,9 +1,9 @@
 import Color from 'color'
-import { readFileSync } from 'fs'
 import { readFile } from 'fs/promises'
 import { ImageResponse } from 'next/og'
 import { join } from 'node:path'
 import { CSSProperties, ReactNode, type JSX } from 'react'
+import { LogoShape } from 'src/components/icons/logo-shape'
 
 type FontOptions = Exclude<
   ConstructorParameters<typeof ImageResponse>[1],
@@ -32,19 +32,12 @@ export async function loadFonts(): Promise<FontOptions> {
   ]
 }
 
-const logo = readFileSync(
-  join(process.cwd(), 'src/assets/brand/logo.svg'),
-  'base64'
-)
-
 const dims = {
   width: 1200,
   height: 630,
   margin: 100,
   leftPadding: 36,
-  gap: 100,
-  logo: 150,
-  logoTop: 64
+  gap: 100
 }
 
 export const size = { width: dims.width, height: dims.height }
@@ -86,16 +79,11 @@ function Root({
         color: new Color(backgroundColor).isDark() ? 'white' : 'black'
       }}
     >
-      <img
-        src={`data:image/svg+xml;base64,${logo}`}
-        width={dims.logo}
-        height={dims.logo}
-        style={{
-          position: 'absolute',
-          top: dims.logoTop,
-          left: dims.margin + dims.leftPadding
-        }}
-        alt=""
+      <LogoShape
+        text
+        width={120}
+        height={120}
+        style={{ position: 'absolute', top: dims.margin, left: dims.margin }}
       />
       <div
         style={{
