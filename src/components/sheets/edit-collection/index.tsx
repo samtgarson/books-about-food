@@ -44,7 +44,7 @@ const EditCollectionSheet: SheetComponent<EditCollectionSheetProps> = ({
             loadOptions={(search) => fetchOptions(publisherSlug, search)}
             value={collection?.books.map(bookToResult)}
           />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Submit className="grow">Save</Submit>
             {collection && (
               <Button

@@ -1,6 +1,7 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ErrorMessage } from 'src/components/atoms/error-message'
 import { SignInButtons } from 'src/components/auth/sign-in-buttons'
 import { Logo } from 'src/components/nav/logo'
 import { signInErrorMessage } from 'src/lib/auth/sign-in-errors'
@@ -23,9 +24,9 @@ export default async function SignInPage(props: PageProps<'/auth/sign-in'>) {
         <Logo />
       </Link>
       {error && (
-        <p role="alert" className="max-w-xl">
+        <ErrorMessage className="max-w-xl">
           {signInErrorMessage(`${error}`)}
-        </p>
+        </ErrorMessage>
       )}
       <SignInButtons callbackUrl={`${callbackUrl}`} />
     </div>
